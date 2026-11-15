@@ -2,6 +2,7 @@
     "optInTags": [
         "i386",
         "msvc",
+        "mingw",
         "clang",
         "lto",
         "O0"
@@ -33,6 +34,7 @@
             ],
             "ccacheCompilers": [],
             "msvc": false,
+            "msys2": "",
             "builddir": "ci-build/autotools"
         },
         {
@@ -67,6 +69,7 @@
                 "heap-profiler_unittest"
             ],
             "msvc": false,
+            "msys2": "",
             "builddir": "ci-build/autotools_clang"
         },
         {
@@ -98,6 +101,7 @@
             ],
             "ccacheCompilers": [],
             "msvc": false,
+            "msys2": "",
             "builddir": "ci-build/autotools_lto"
         },
         {
@@ -127,6 +131,7 @@
             ],
             "ccacheCompilers": [],
             "msvc": false,
+            "msys2": "",
             "builddir": "ci-build/autotools_O0"
         },
         {
@@ -162,6 +167,7 @@
                 "heap-profiler_unittest"
             ],
             "msvc": false,
+            "msys2": "",
             "builddir": "ci-build/autotools_i386"
         },
         {
@@ -184,6 +190,7 @@
             "ccache": true,
             "ccacheCompilers": [],
             "msvc": false,
+            "msys2": "",
             "builddir": "ci-build/cmake_opt"
         },
         {
@@ -206,6 +213,7 @@
             "ccache": true,
             "ccacheCompilers": [],
             "msvc": false,
+            "msys2": "",
             "builddir": "ci-build/cmake_dbg"
         },
         {
@@ -229,6 +237,7 @@
             "runners": [
                 "windows-latest"
             ],
+            "msys2": "",
             "builddir": "ci-build/cmake_msvc_opt"
         },
         {
@@ -252,7 +261,112 @@
             "runners": [
                 "windows-latest"
             ],
+            "msys2": "",
             "builddir": "ci-build/cmake_msvc_dbg"
+        },
+        {
+            "tags": [
+                "cmake",
+                "mingw",
+                "gcc",
+                "opt"
+            ],
+            "sys": "cmake",
+            "apt": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "configure": [
+                "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
+            ],
+            "env": {
+                "CC": "gcc",
+                "CXX": "g++"
+            },
+            "expect": [],
+            "msvc": false,
+            "msys2": "UCRT64",
+            "runners": [
+                "windows-latest"
+            ],
+            "builddir": "ci-build/cmake_mingw_gcc_opt"
+        },
+        {
+            "tags": [
+                "cmake",
+                "mingw",
+                "gcc",
+                "dbg"
+            ],
+            "sys": "cmake",
+            "apt": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "configure": [
+                "-DCMAKE_BUILD_TYPE=Debug"
+            ],
+            "env": {
+                "CC": "gcc",
+                "CXX": "g++"
+            },
+            "expect": [],
+            "msvc": false,
+            "msys2": "UCRT64",
+            "runners": [
+                "windows-latest"
+            ],
+            "builddir": "ci-build/cmake_mingw_gcc_dbg"
+        },
+        {
+            "tags": [
+                "cmake",
+                "mingw",
+                "clang",
+                "opt"
+            ],
+            "sys": "cmake",
+            "apt": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "configure": [
+                "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
+            ],
+            "env": {
+                "CC": "clang",
+                "CXX": "clang++"
+            },
+            "expect": [],
+            "msvc": false,
+            "msys2": "CLANG64",
+            "runners": [
+                "windows-latest"
+            ],
+            "builddir": "ci-build/cmake_mingw_clang_opt"
+        },
+        {
+            "tags": [
+                "cmake",
+                "mingw",
+                "clang",
+                "dbg"
+            ],
+            "sys": "cmake",
+            "apt": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "configure": [
+                "-DCMAKE_BUILD_TYPE=Debug"
+            ],
+            "env": {
+                "CC": "clang",
+                "CXX": "clang++"
+            },
+            "expect": [],
+            "msvc": false,
+            "msys2": "CLANG64",
+            "runners": [
+                "windows-latest"
+            ],
+            "builddir": "ci-build/cmake_mingw_clang_dbg"
         }
     ]
 }

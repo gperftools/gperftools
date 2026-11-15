@@ -564,3 +564,91 @@ jobs:
           name: test-logs-${{ github.job }}
           path: ci-build/cmake_msvc_dbg/Testing/Temporary/LastTest.log
           retention-days: 7
+  cmake_mingw_gcc_opt_windows-latest:
+    name: cmake mingw gcc opt (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: toolchain:p cmake:p ninja:p ruby:p
+      - name: Build and test
+        run: ruby ci/run.rb cmake mingw gcc opt
+        shell: msys2 {0}
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/cmake_mingw_gcc_opt/Testing/Temporary/LastTest.log
+          retention-days: 7
+  cmake_mingw_gcc_dbg_windows-latest:
+    name: cmake mingw gcc dbg (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          pacboy: toolchain:p cmake:p ninja:p ruby:p
+      - name: Build and test
+        run: ruby ci/run.rb cmake mingw gcc dbg
+        shell: msys2 {0}
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/cmake_mingw_gcc_dbg/Testing/Temporary/LastTest.log
+          retention-days: 7
+  cmake_mingw_clang_opt_windows-latest:
+    name: cmake mingw clang opt (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          pacboy: toolchain:p cmake:p ninja:p ruby:p
+      - name: Build and test
+        run: ruby ci/run.rb cmake mingw clang opt
+        shell: msys2 {0}
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/cmake_mingw_clang_opt/Testing/Temporary/LastTest.log
+          retention-days: 7
+  cmake_mingw_clang_dbg_windows-latest:
+    name: cmake mingw clang dbg (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Install MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          pacboy: toolchain:p cmake:p ninja:p ruby:p
+      - name: Build and test
+        run: ruby ci/run.rb cmake mingw clang dbg
+        shell: msys2 {0}
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/cmake_mingw_clang_dbg/Testing/Temporary/LastTest.log
+          retention-days: 7

@@ -26,7 +26,7 @@ order they're written.
 
 `ruby ci/run.rb <tag>...` selects every config that has all the given
 tags, except that *opt-in* tags (listed in `optInTags` in
-`configs.cue`, currently `i386` and `msvc`) must be named explicitly.
+`configs.cue`, e.g. `i386`, `msvc` and `mingw`) must be named explicitly.
 They mark variants that need a special host or toolchain. So:
 
 | Command                      | Runs                                  |
@@ -35,6 +35,7 @@ They mark variants that need a special host or toolchain. So:
 | `ruby ci/run.rb i386`        | `autotools i386`                      |
 | `ruby ci/run.rb cmake`       | `cmake opt`, `cmake dbg`              |
 | `ruby ci/run.rb cmake msvc`  | `cmake msvc opt`, `cmake msvc dbg`    |
+| `ruby ci/run.rb mingw gcc`   | `cmake mingw gcc opt`, `... dbg`      |
 | `ruby ci/run.rb dbg`         | `cmake dbg`                           |
 
 A config's full tag set must select only that config. `gen.rb`
@@ -67,7 +68,10 @@ Things to know:
 - `run.rb` runs `./autogen.sh` only if `configure` doesn't exist yet.
 - The runner isn't passed to `run.rb`: picking configs that make sense
   for your machine is up to you. On Windows, from a shell where ruby,
-  cmake and ninja are available: `ruby ci\run.rb cmake msvc`.
+  cmake and ninja are available: `ruby ci\run.rb cmake msvc`. MinGW
+  configs run in an MSYS2 shell of the right environment (UCRT64 for
+  gcc, CLANG64 for clang), with the packages listed in the "Install
+  MSYS2" step of `workflow.cue` installed: `ruby ci/run.rb mingw clang`.
 
 ## Making changes
 

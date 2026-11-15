@@ -23,7 +23,7 @@ _autotoolsChecks: [
 // Tags that a config only matches when the query names them; for
 // variants needing a special host/toolchain, or variants of another
 // config. See optInTags in workflow.cue.
-optInTags: ["i386", "msvc", "clang", "lto", "O0"]
+optInTags: ["i386", "msvc", "mingw", "clang", "lto", "O0"]
 
 configs: [
 	{
@@ -109,6 +109,25 @@ configs: [
 			"-Dgperftools_build_minimal=ON",
 		]
 	},
+	// MinGW, both gcc and clang. The latter (with libc++) has native
+	// TLS, unlike gcc's emutls. cmake builds minimal gperftools on
+	// MinGW by default.
+	for t in _mingwToolchains for o in ["opt", "dbg"] {
+		tags: ["cmake", "mingw", t.name, o]
+		sys:   "cmake"
+		msys2: t.msys2
+		runners: ["windows-latest"]
+		env: {
+			CC:  t.cc
+			CXX: t.cxx
+		}
+		configure: ["-DCMAKE_BUILD_TYPE=\(_buildType[o])"]
+	},
+]
+
+_mingwToolchains: [
+	{name: "gcc", msys2: "UCRT64", cc: "gcc", cxx: "g++"},
+	{name: "clang", msys2: "CLANG64", cc: "clang", cxx: "clang++"},
 ]
 
 _buildType: {opt: "RelWithDebInfo", dbg: "Debug"}

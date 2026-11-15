@@ -24,6 +24,9 @@ import (
 	ccacheCompilers: [...string] | *[]
 	// Windows/MSVC: build commands are wrapped with msvc-env.rb.
 	msvc: bool | *false
+	// Windows/MinGW: MSYS2 environment (e.g. "UCRT64") to install
+	// toolchain, cmake, ruby etc. into and run the build in.
+	msys2: string | *""
 
 	// Out-of-tree build dir, relative to the source dir. Each config
 	// gets its own, so several configs can run one after another.
@@ -68,6 +71,7 @@ _uses: {
 	setupGo:  "actions/setup-go@v7"
 	ccache:   "hendrikmuhs/ccache-action@v1.2"
 	upload:   "actions/upload-artifact@v7"
+	msys2:    "msys2/setup-msys2@v2"
 }
 
 // The runner images already have the autotools/compiler basics; ruby
@@ -76,9 +80,10 @@ _autotoolsDeps: ["ruby"]
 
 // _job turns (config, runner) into a GitHub Actions job.
 _job: {
-	c:      #Config
-	runner: string
-	_linux: strings.HasPrefix(runner, "ubuntu")
+	c:        #Config
+	runner:   string
+	_linux:   strings.HasPrefix(runner, "ubuntu")
+	_windows: c.msvc || c.msys2 != ""
 
 	out: githubactions.#Job & {
 		name:      "\(strings.Join(c.tags, " ")) (\(runner))"
@@ -108,8 +113,21 @@ _job: {
 					[for cc in c.ccacheCompilers {"sudo ln -s /usr/bin/ccache /usr/lib/ccache/\(cc) || true"}],
 				]), "\n")
 			},
-			if !c.msvc {name: "Install Go", uses: _uses.setupGo, with: "go-version": "stable"},
-			if !c.msvc {
+			if c.msys2 != "" {
+				name: "Install MSYS2"
+				uses: _uses.msys2
+				with: {
+					msystem: c.msys2
+					update:  true
+					// :p means the package for the msystem, e.g. toolchain
+					// is gcc in UCRT64 and clang in CLANG64.
+					pacboy: "toolchain:p cmake:p ninja:p ruby:p"
+				}
+			},
+			// pprof is only needed by tests of full (non-minimal)
+			// gperftools, which isn't built on Windows.
+			if !_windows {name: "Install Go", uses: _uses.setupGo, with: "go-version": "stable"},
+			if !_windows {
 				name: "Install pprof"
 				run: """
 					go install github.com/google/pprof@latest
@@ -121,6 +139,7 @@ _job: {
 				"name": "Build and test"
 				run:    "ruby ci/run.rb \(strings.Join(c.tags, " "))"
 				if c.msvc {shell: "bash"}
+				if c.msys2 != "" {shell: "msys2 {0}"}
 			},
 			{
 				"name": "Upload Test Logs"
