@@ -187,7 +187,7 @@ option(GPERFTOOLS_ENABLE_BROKEN_INSTALL_TARGETS
 
 set(GPERFTOOLS_TCMALLOC_PAGESIZE ${default_tcmalloc_pagesize}
   CACHE STRING "Set the tcmalloc internal page size")
-set(allowed_page_sizes LIST "4;8;16;32;64;128;256")
+set(allowed_page_sizes 4 8 16 32 64 128 256)
 set_property(CACHE GPERFTOOLS_TCMALLOC_PAGESIZE PROPERTY STRINGS ${allowed_page_sizes})
 if(NOT GPERFTOOLS_TCMALLOC_PAGESIZE IN_LIST allowed_page_sizes)
   message(WARNING
