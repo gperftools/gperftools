@@ -3,7 +3,7 @@
 Windows builds use CMake (3.15 or later) and any generator/toolchain
 supported by it, e.g. Visual Studio or Ninja with MSVC:
 
-    cmake -S . -B build -Dgperftools_build_minimal=ON
+    cmake -S . -B build -DGPERFTOOLS_BUILD_MINIMAL=ON
     cmake --build build --config Release
     ctest --test-dir build -C Release
 
@@ -32,8 +32,8 @@ CRT's malloc and friends at link time instead of patching them at
 run time.  This is more reliable than run-time patching (which is
 inherently fragile).  Enable it with:
 
-    cmake -S . -B build -Dgperftools_build_minimal=ON \
-          -Dgperftools_windows_override=ON -DBUILD_SHARED_LIBS=OFF \
+    cmake -S . -B build -DGPERFTOOLS_BUILD_MINIMAL=ON \
+          -DGPERFTOOLS_WINDOWS_OVERRIDE=ON -DBUILD_SHARED_LIBS=OFF \
           -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 
 It requires a static build of tcmalloc and a static CRT.  Your

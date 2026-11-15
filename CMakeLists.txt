@@ -15,6 +15,42 @@ else()
   set(gperftools_is_top_level OFF)
 endif()
 
+# Backwards compatibility: options used to be named gperftools_<name>
+# (lowercase), now they're GPERFTOOLS_<NAME>. Old names given on the
+# command line (or found in an existing cache) are moved to new ones,
+# with a deprecation warning. TODO: remove this after a few releases.
+foreach(type IN ITEMS BOOL STRING)
+  if(type STREQUAL BOOL)
+    set(old_names
+      build_benchmark
+      build_minimal
+      emergency_malloc
+      enable_aggressive_decommit_by_default
+      enable_aw_backtrace
+      enable_broken_install_targets
+      enable_frame_pointers
+      enable_large_alloc_report
+      enable_libgcc_unwinder_by_default
+      enable_libunwind
+      enable_stacktrace_via_backtrace
+      sized_delete
+      windows_override)
+  else()
+    set(old_names
+      tcmalloc_alignment
+      tcmalloc_pagesize)
+  endif()
+  foreach(name IN LISTS old_names)
+    if(DEFINED gperftools_${name})
+      string(TOUPPER "GPERFTOOLS_${name}" new_name)
+      message(DEPRECATION "gperftools_${name} is deprecated, use ${new_name} instead")
+      set(${new_name} "${gperftools_${name}}" CACHE ${type} "" FORCE)
+      unset(gperftools_${name} CACHE)
+      unset(gperftools_${name})
+    endif()
+  endforeach()
+endforeach()
+
 # Default to RelWithDebInfo, but only when we're the main project and
 # the generator is single-config. Never override a user's choice.
 get_property(gperftools_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
@@ -101,94 +137,94 @@ else()
 endif()
 
 option(
-        gperftools_build_minimal
+        GPERFTOOLS_BUILD_MINIMAL
         "Build only tcmalloc-minimal (and maybe tcmalloc-minimal-debug)"
         ${DEFAULT_BUILD_MINIMAL})
 
 cmake_dependent_option(
   GPERFTOOLS_BUILD_CPU_PROFILER "Build cpu-profiler" ${DEFAULT_BUILD_CPU_PROFILER}
-  "NOT gperftools_build_minimal" OFF)
+  "NOT GPERFTOOLS_BUILD_MINIMAL" OFF)
 cmake_dependent_option(
   GPERFTOOLS_BUILD_HEAP_PROFILER "Build heap-profiler" ${DEFAULT_BUILD_HEAP_PROFILER}
-  "NOT gperftools_build_minimal" OFF)
+  "NOT GPERFTOOLS_BUILD_MINIMAL" OFF)
 cmake_dependent_option(
   GPERFTOOLS_BUILD_DEBUGALLOC "Build debugalloc" ${DEFAULT_BUILD_DEBUGALLOC}
-  "NOT gperftools_build_minimal" OFF)
-if(gperftools_build_minimal)
+  "NOT GPERFTOOLS_BUILD_MINIMAL" OFF)
+if(GPERFTOOLS_BUILD_MINIMAL)
   set(GPERFTOOLS_BUILD_CPU_PROFILER OFF)
   set(GPERFTOOLS_BUILD_HEAP_PROFILER OFF)
 endif()
 
 cmake_dependent_option(
-  gperftools_windows_override
+  GPERFTOOLS_WINDOWS_OVERRIDE
   "MSVC: statically override CRT malloc instead of runtime patching (needs static CRT)"
   OFF "MSVC" OFF)
 
-option(gperftools_build_benchmark "Build benchmark" ON)
+option(GPERFTOOLS_BUILD_BENCHMARK "Build benchmark" ON)
 
-option(gperftools_enable_stacktrace_via_backtrace
+option(GPERFTOOLS_ENABLE_STACKTRACE_VIA_BACKTRACE
        "Enable use of backtrace() for stacktrace capturing (may deadlock)"
        ${default_enable_backtrace})
-option(gperftools_enable_libunwind
+option(GPERFTOOLS_ENABLE_LIBUNWIND
        "Enable libunwind linking"
        ${default_enable_libunwind})
-option(gperftools_enable_aw_backtrace
+option(GPERFTOOLS_ENABLE_AW_BACKTRACE
        "Build with aw-backtrace stacktrace capturer (Linux/x86-64 or aarch64 only)"
        ${default_enable_aw_backtrace})
 
-set(enable_backtrace ${gperftools_enable_stacktrace_via_backtrace})
-set(enable_libunwind ${gperftools_enable_libunwind})
-set(BUILD_WITH_AW_BACKTRACE ${gperftools_enable_aw_backtrace})
+set(enable_backtrace ${GPERFTOOLS_ENABLE_STACKTRACE_VIA_BACKTRACE})
+set(enable_libunwind ${GPERFTOOLS_ENABLE_LIBUNWIND})
+set(BUILD_WITH_AW_BACKTRACE ${GPERFTOOLS_ENABLE_AW_BACKTRACE})
 
-option(gperftools_enable_libgcc_unwinder_by_default
+option(GPERFTOOLS_ENABLE_LIBGCC_UNWINDER_BY_DEFAULT
        "Prefer libgcc's _Unwind_Backtrace as default stacktrace capturing method"
        OFF)
-set(PREFER_LIBGCC_UNWINDER ${gperftools_enable_libgcc_unwinder_by_default})
+set(PREFER_LIBGCC_UNWINDER ${GPERFTOOLS_ENABLE_LIBGCC_UNWINDER_BY_DEFAULT})
 
-option(gperftools_enable_broken_install_targets
+option(GPERFTOOLS_ENABLE_BROKEN_INSTALL_TARGETS
        "Install .so/.a libraries produced by this project"
        OFF)
 
-set(gperftools_tcmalloc_pagesize ${default_tcmalloc_pagesize}
+set(GPERFTOOLS_TCMALLOC_PAGESIZE ${default_tcmalloc_pagesize}
   CACHE STRING "Set the tcmalloc internal page size")
 set(allowed_page_sizes LIST "4;8;16;32;64;128;256")
-set_property(CACHE gperftools_tcmalloc_pagesize PROPERTY STRINGS ${allowed_page_sizes})
-if(NOT gperftools_tcmalloc_pagesize IN_LIST allowed_page_sizes)
+set_property(CACHE GPERFTOOLS_TCMALLOC_PAGESIZE PROPERTY STRINGS ${allowed_page_sizes})
+if(NOT GPERFTOOLS_TCMALLOC_PAGESIZE IN_LIST allowed_page_sizes)
   message(WARNING
-    "Invalid gperftools_tcmalloc_pagesize (${gperftools_tcmalloc_pagesize}), "
+    "Invalid GPERFTOOLS_TCMALLOC_PAGESIZE (${GPERFTOOLS_TCMALLOC_PAGESIZE}), "
     "setting to default value (${default_tcmalloc_pagesize})")
-  set(gperftools_tcmalloc_pagesize ${default_tcmalloc_pagesize})
+  set(GPERFTOOLS_TCMALLOC_PAGESIZE ${default_tcmalloc_pagesize})
 endif()
-if (gperftools_tcmalloc_pagesize EQUAL 4)
+if (GPERFTOOLS_TCMALLOC_PAGESIZE EQUAL 4)
   set(TCMALLOC_PAGE_SIZE_SHIFT 12)
-elseif(gperftools_tcmalloc_pagesize EQUAL 8)
+elseif(GPERFTOOLS_TCMALLOC_PAGESIZE EQUAL 8)
   # default page size
-elseif(gperftools_tcmalloc_pagesize EQUAL 16)
+elseif(GPERFTOOLS_TCMALLOC_PAGESIZE EQUAL 16)
   set(TCMALLOC_PAGE_SIZE_SHIFT 14)
-elseif(gperftools_tcmalloc_pagesize EQUAL 32)
+elseif(GPERFTOOLS_TCMALLOC_PAGESIZE EQUAL 32)
   set(TCMALLOC_PAGE_SIZE_SHIFT 15)
-elseif(gperftools_tcmalloc_pagesize EQUAL 64)
+elseif(GPERFTOOLS_TCMALLOC_PAGESIZE EQUAL 64)
   set(TCMALLOC_PAGE_SIZE_SHIFT 16)
-elseif(gperftools_tcmalloc_pagesize EQUAL 128)
+elseif(GPERFTOOLS_TCMALLOC_PAGESIZE EQUAL 128)
   set(TCMALLOC_PAGE_SIZE_SHIFT 17)
-elseif(gperftools_tcmalloc_pagesize EQUAL 256)
+elseif(GPERFTOOLS_TCMALLOC_PAGESIZE EQUAL 256)
   set(TCMALLOC_PAGE_SIZE_SHIFT 18)
 else()
   message(WARNING
-  "${gperftools_tcmalloc_pagesize}K size not supported, using default tcmalloc page size.")
+  "${GPERFTOOLS_TCMALLOC_PAGESIZE}K size not supported, using default tcmalloc page size.")
 endif()
 
-set(gperftools_tcmalloc_alignment ${DEFAULT_TCMALLOC_ALIGNMENT}
+set(GPERFTOOLS_TCMALLOC_ALIGNMENT ${DEFAULT_TCMALLOC_ALIGNMENT}
   CACHE STRING "Set the tcmalloc allocation alignment")
-set_property(CACHE gperftools_tcmalloc_alignment PROPERTY STRINGS "8" "16")
-if(NOT gperftools_tcmalloc_alignment STREQUAL "8" AND
-   NOT gperftools_tcmalloc_alignment STREQUAL "16")
+set_property(CACHE GPERFTOOLS_TCMALLOC_ALIGNMENT PROPERTY STRINGS "8" "16")
+if(NOT GPERFTOOLS_TCMALLOC_ALIGNMENT STREQUAL "8" AND
+   NOT GPERFTOOLS_TCMALLOC_ALIGNMENT STREQUAL "16")
   message(WARNING
-      "Invalid gperftools_tcmalloc_alignment (${gperftools_tcmalloc_alignment}), "
+      "Invalid GPERFTOOLS_TCMALLOC_ALIGNMENT (${GPERFTOOLS_TCMALLOC_ALIGNMENT}), "
       "setting to default value (${DEFAULT_TCMALLOC_ALIGNMENT})")
-  set(gperftools_tcmalloc_alignment ${DEFAULT_TCMALLOC_ALIGNMENT})
+  set(GPERFTOOLS_TCMALLOC_ALIGNMENT ${DEFAULT_TCMALLOC_ALIGNMENT})
 endif()
-if(gperftools_tcmalloc_alignment STREQUAL "8")
+if(GPERFTOOLS_TCMALLOC_ALIGNMENT STREQUAL "8")
   set(TCMALLOC_ALIGN_8BYTES ON)
 endif()
 
@@ -255,7 +291,7 @@ if(NOT WIN32)
   set(HAVE_MMAP 1)
 endif()
 
-if(gperftools_enable_libunwind)
+if(GPERFTOOLS_ENABLE_LIBUNWIND)
   # find_path/find_library (unlike check_include_file) look into
   # CMAKE_PREFIX_PATH etc, so libunwind from e.g. vcpkg is found.
   # Their results are (global) cache entries, so they're prefixed.
@@ -289,10 +325,10 @@ if (use_omit_leaf_fp)
   add_compile_options(-fno-omit-frame-pointer -momit-leaf-frame-pointer)
 endif()
 
-option(gperftools_sized_delete
+option(GPERFTOOLS_SIZED_DELETE
        "Sized delete operators (and tc_free_sized) trust passed size; turn off to ignore it"
        ON)
-if(gperftools_sized_delete)
+if(GPERFTOOLS_SIZED_DELETE)
   set(ENABLE_SIZED_DELETE 1)
 endif()
 
@@ -327,7 +363,7 @@ if(will_use_libunwind AND ARM)
   set(default_emergency_malloc ON)
 endif()
 
-option(gperftools_emergency_malloc
+option(GPERFTOOLS_EMERGENCY_MALLOC
        "Build emergency malloc"
        ${default_emergency_malloc})
 
@@ -362,16 +398,16 @@ if(LINUX)
 endif()
 
 # Disable large allocation report by default.
-option(gperftools_enable_large_alloc_report
+option(GPERFTOOLS_ENABLE_LARGE_ALLOC_REPORT
       "Report very large allocations to stderr"
       OFF)
-set(ENABLE_LARGE_ALLOC_REPORT ${gperftools_enable_large_alloc_report})
+set(ENABLE_LARGE_ALLOC_REPORT ${GPERFTOOLS_ENABLE_LARGE_ALLOC_REPORT})
 
 # Enable aggressive decommit by default
-option(gperftools_enable_aggressive_decommit_by_default
+option(GPERFTOOLS_ENABLE_AGGRESSIVE_DECOMMIT_BY_DEFAULT
       "Enable aggressive decommit by default"
       OFF)
-set(ENABLE_AGGRESSIVE_DECOMMIT_BY_DEFAULT ${gperftools_enable_aggressive_decommit_by_default})
+set(ENABLE_AGGRESSIVE_DECOMMIT_BY_DEFAULT ${GPERFTOOLS_ENABLE_AGGRESSIVE_DECOMMIT_BY_DEFAULT})
 
 
 configure_file(cmake/config.h.in ${CMAKE_CURRENT_BINARY_DIR}/config.h @ONLY)
@@ -399,11 +435,11 @@ if(have_sized_deallocation)
 endif()
 
 option(
-  gperftools_enable_frame_pointers
+  GPERFTOOLS_ENABLE_FRAME_POINTERS
   "Compile with -fno-omit-frame-pointer (see INSTALL)"
   OFF)
 
-if(gperftools_enable_frame_pointers)
+if(GPERFTOOLS_ENABLE_FRAME_POINTERS)
   add_compile_options(-fno-omit-frame-pointer -DFORCED_FRAME_POINTERS)
 endif()
 
@@ -459,13 +495,13 @@ target_sources(common PRIVATE
   src/windows/preamble_patcher_with_stub.cc)
 
 set(SYSTEM_ALLOC_CC src/windows/system-alloc.cc)
-if(gperftools_windows_override)
+if(GPERFTOOLS_WINDOWS_OVERRIDE)
   # "Override" mode: tcmalloc is linked statically together with
   # static CRT (/MT) and simply defines malloc & friends (plus
   # CRT-internal _malloc_base etc), so that CRT's own heap objects
   # never get pulled in from libucrt.lib.
   if(BUILD_SHARED_LIBS)
-    message(FATAL_ERROR "gperftools_windows_override requires -DBUILD_SHARED_LIBS=OFF")
+    message(FATAL_ERROR "GPERFTOOLS_WINDOWS_OVERRIDE requires -DBUILD_SHARED_LIBS=OFF")
   endif()
   set(TCMALLOC_CC src/windows/override_functions.cc)
   add_compile_definitions(WIN32_OVERRIDE_ALLOCATORS)
@@ -597,7 +633,7 @@ set(MINIMAL_MALLOC_SRC
   src/malloc_extension.cc)
 
 add_library(tcmalloc_minimal ${TCMALLOC_CC} ${MINIMAL_MALLOC_SRC})
-if(gperftools_enable_broken_install_targets)
+if(GPERFTOOLS_ENABLE_BROKEN_INSTALL_TARGETS)
   install(TARGETS tcmalloc_minimal)
 endif()
 target_compile_definitions(tcmalloc_minimal PRIVATE NO_TCMALLOC_SAMPLES)
@@ -792,7 +828,7 @@ if(GPERFTOOLS_BUILD_DEBUGALLOC)
   # Note, we use src/tcmalloc.cc and not ${TCMALLOC_CC}. Debug
   # allocation layer is not supported with windows patching.
   add_library(tcmalloc_minimal_debug src/debugallocation.cc src/tcmalloc.cc ${MINIMAL_MALLOC_SRC})
-  if(gperftools_enable_broken_install_targets)
+  if(GPERFTOOLS_ENABLE_BROKEN_INSTALL_TARGETS)
     install(TARGETS tcmalloc_minimal_debug)
   endif()
   target_compile_definitions(tcmalloc_minimal_debug PRIVATE NO_TCMALLOC_SAMPLES TCMALLOC_WITH_DEBUGALLOC)
@@ -828,7 +864,7 @@ if(GPERFTOOLS_BUILD_DEBUGALLOC)
   endif()
 endif()
 
-if(gperftools_build_benchmark)
+if(GPERFTOOLS_BUILD_BENCHMARK)
   add_library(run_benchmark STATIC benchmark/run_benchmark.cc)
 
   add_executable(malloc_bench benchmark/malloc_bench.cc)
@@ -848,7 +884,7 @@ endif()
 ### ------- tcmalloc (thread-caching malloc + heap profiler)
 
 if(GPERFTOOLS_BUILD_HEAP_PROFILER)
-  if(gperftools_emergency_malloc)
+  if(GPERFTOOLS_EMERGENCY_MALLOC)
     set(EMERGENCY_MALLOC_CC src/emergency_malloc.cc)
     set(EMERGENCY_MALLOC_DEFINE ENABLE_EMERGENCY_MALLOC)
   else()
@@ -865,7 +901,7 @@ if(GPERFTOOLS_BUILD_HEAP_PROFILER)
     src/malloc_backtrace.cc
     src/heap-checker-stub.cc)
   add_library(tcmalloc ${TCMALLOC_CC} ${FULL_MALLOC_SRC})
-  if(gperftools_enable_broken_install_targets)
+  if(GPERFTOOLS_ENABLE_BROKEN_INSTALL_TARGETS)
     install(TARGETS tcmalloc)
   endif()
   target_compile_definitions(tcmalloc PRIVATE ${EMERGENCY_MALLOC_DEFINE})
@@ -923,7 +959,7 @@ endif()
 if(GPERFTOOLS_BUILD_DEBUGALLOC)
   if(GPERFTOOLS_BUILD_HEAP_PROFILER)
     add_library(tcmalloc_debug src/debugallocation.cc src/tcmalloc.cc ${FULL_MALLOC_SRC})
-    if(gperftools_enable_broken_install_targets)
+    if(GPERFTOOLS_ENABLE_BROKEN_INSTALL_TARGETS)
       install(TARGETS tcmalloc_debug)
     endif()
     target_compile_definitions(tcmalloc_debug PRIVATE ${EMERGENCY_MALLOC_DEFINE} TCMALLOC_WITH_DEBUGALLOC)
@@ -955,7 +991,7 @@ if(GPERFTOOLS_BUILD_CPU_PROFILER)
       src/profiler.cc
       src/profile-handler.cc
       src/profiledata.cc)
-  if(gperftools_enable_broken_install_targets)
+  if(GPERFTOOLS_ENABLE_BROKEN_INSTALL_TARGETS)
     install(TARGETS profiler)
   endif()
   target_link_libraries(profiler PRIVATE stacktrace common)

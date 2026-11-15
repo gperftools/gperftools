@@ -229,7 +229,7 @@
             "configure": [
                 "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
                 "-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
-                "-Dgperftools_build_minimal=ON"
+                "-DGPERFTOOLS_BUILD_MINIMAL=ON"
             ],
             "env": {},
             "expect": [],
@@ -253,7 +253,7 @@
             "configure": [
                 "-DCMAKE_BUILD_TYPE=Debug",
                 "-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
-                "-Dgperftools_build_minimal=ON"
+                "-DGPERFTOOLS_BUILD_MINIMAL=ON"
             ],
             "env": {},
             "expect": [],

@@ -106,7 +106,7 @@ configs: [
 		configure: [
 			"-DCMAKE_BUILD_TYPE=\(_buildType[o])",
 			"-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
-			"-Dgperftools_build_minimal=ON",
+			"-DGPERFTOOLS_BUILD_MINIMAL=ON",
 		]
 	},
 	// MinGW, both gcc and clang. The latter (with libc++) has native
