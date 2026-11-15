@@ -245,7 +245,6 @@ check_c_source_compiles("#include <stdlib.h>
                         int main() { return 0; }"
         HAVE___ATTRIBUTE__ALIGNED_FN)
 
-set(CMAKE_EXTRA_INCLUDE_FILES "malloc.h")
 check_function_exists("sbrk" HAVE_SBRK) # for tcmalloc to get memory
 check_function_exists("geteuid" HAVE_GETEUID) # for turning off services when run as root
 check_include_file("features.h" HAVE_FEATURES_H) # for vdso_support.h, Where __GLIBC__ is defined
