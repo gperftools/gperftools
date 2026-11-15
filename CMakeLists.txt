@@ -296,14 +296,7 @@ if(gperftools_sized_delete)
   set(ENABLE_SIZED_DELETE 1)
 endif()
 
-if(NOT MSVC)
-  set(CMAKE_REQUIRED_FLAGS -fsized-deallocation)
-  check_cxx_source_compiles("
-  #include <new>
-  int main() { (::operator delete)(0, 256); return 0; }"
-          have_sized_deallocation)
-  set(CMAKE_REQUIRED_FLAGS)
-endif()
+check_cxx_compiler_flag(-fsized-deallocation have_sized_deallocation)
 
 check_cxx_source_compiles("
   #include <unwind.h>

@@ -358,10 +358,7 @@ AC_CACHE_CHECK([if C++ compiler supports -fsized-deallocation],
                [perftools_cv_sized_deallocation_result],
                [OLD_CXXFLAGS="$CXXFLAGS"
                 CXXFLAGS="$CXXFLAGS -fsized-deallocation"
-                AC_LINK_IFELSE([AC_LANG_PROGRAM(
-                    [[#include <new>
-#include <stddef.h>]],
-                    [[static void (* volatile ptr)(void *, size_t) = ::operator delete; (*ptr)(0, 256);]])],
+                AC_COMPILE_IFELSE([AC_LANG_PROGRAM()],
                  perftools_cv_sized_deallocation_result=yes,
                  perftools_cv_sized_deallocation_result=no)
                 CXXFLAGS="$OLD_CXXFLAGS"])
