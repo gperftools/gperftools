@@ -285,7 +285,8 @@ void HeapProfileTable::CleanupOldProfiles(const char* prefix) {
   // this file's dynamic initializers have run (e.g. with LTO).
   if (!EnvToBool("HEAP_PROFILE_CLEANUP", true)) return;
   std::string pattern = std::string(prefix) + ".*" + kFileExt;
-#if defined(HAVE_GLOB_H)
+// Bionic has <glob.h>, but glob() itself only since API level 28.
+#if defined(HAVE_GLOB_H) && (!defined(__ANDROID__) || __ANDROID_API__ >= 28)
   glob_t g;
   const int r = glob(pattern.c_str(), GLOB_ERR, nullptr, &g);
   if (r == 0 || r == GLOB_NOMATCH) {
