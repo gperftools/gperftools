@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.15...3.31)
 
 # Please note that cmake support is less complete than autotools
 # one. Autotools-based build is the primary build for now.
