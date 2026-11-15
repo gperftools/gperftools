@@ -73,10 +73,6 @@
 #define HAVE_DECL_MEMALIGN 1
 #endif
 
-/* Define to 1 if you have the declaration of 'nanosleep', and to 0 if you
-   don't. */
-/* #undef HAVE_DECL_NANOSLEEP */
-
 /* Define to 1 if you have the declaration of 'posix_memalign', and to 0 if
    you don't. */
 // We keep it simple for generic config.h and assume anything
@@ -92,11 +88,6 @@
 #define HAVE_DECL_PVALLOC 1
 #endif
 
-// Nothing else is using it
-#if defined(__MINGW32__)
-#define HAVE_DECL_SLEEP 1
-#define HAVE_DECL_NANOSLEEP 1
-#endif
 
 /* Define to 1 if you have the declaration of 'valloc', and to 0 if you don't.
    */

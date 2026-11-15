@@ -468,14 +468,6 @@ AX_PTHREAD
 # Figure out where libc has program_invocation_name
 AC_PROGRAM_INVOCATION_NAME
 
-dnl only very recent mingw has sleep and nanosleep
-case "$host" in
-   *-mingw*)
-     AC_CHECK_DECLS([sleep], [], [], [#include <unistd.h>])
-     AC_CHECK_DECLS([nanosleep], [], [], [#include <time.h>])
-   ;;
-esac
-
 if test "x$enable_backtrace" = xyes; then
   AC_CHECK_DECLS([backtrace], [], [], [#include <execinfo.h>])
   save_LIBS=$LIBS

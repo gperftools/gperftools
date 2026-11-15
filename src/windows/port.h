@@ -214,17 +214,6 @@ EXTERN_C PERFTOOLS_DLL_DECL int getpagesize(); /* in port.cc */
 inline void srandom(unsigned int seed) { srand(seed); }
 inline long random(void) { return rand(); }
 
-#ifndef HAVE_DECL_SLEEP
-#define HAVE_DECL_SLEEP 0
-#endif
-
-#if !HAVE_DECL_SLEEP
-inline unsigned int sleep(unsigned int seconds) {
-  Sleep(seconds * 1000);
-  return 0;
-}
-#endif
-
 // mingw64 seems to define timespec (though mingw.org mingw doesn't),
 // protected by the _TIMESPEC_DEFINED macro.
 #ifndef _TIMESPEC_DEFINED
@@ -232,18 +221,6 @@ struct timespec {
   int tv_sec;
   int tv_nsec;
 };
-#endif
-
-#ifndef HAVE_DECL_NANOSLEEP
-#define HAVE_DECL_NANOSLEEP 0
-#endif
-
-// latest mingw64 has nanosleep. Earlier mingw and MSVC do not
-#if !HAVE_DECL_NANOSLEEP
-inline int nanosleep(const struct timespec* req, struct timespec* rem) {
-  Sleep(req->tv_sec * 1000 + req->tv_nsec / 1000000);
-  return 0;
-}
 #endif
 
 #ifndef __MINGW32__
