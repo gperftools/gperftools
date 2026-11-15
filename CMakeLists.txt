@@ -1,13 +1,26 @@
 cmake_minimum_required(VERSION 3.15)
 
-# Please note that cmake support is very preliminary. Autotools-based
-# build is the only fully supported build for now.
-
-set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING "Choose the build type")
+# Please note that cmake support is less complete than autotools
+# one. Autotools-based build is the primary build for now.
 
 project(gperftools VERSION 2.19.3 LANGUAGES C CXX
         DESCRIPTION "Performance tools for C++"
         HOMEPAGE_URL https://github.com/gperftools/gperftools)
+
+# Are we the main project, or are we included via add_subdirectory
+# or FetchContent? (PROJECT_IS_TOP_LEVEL needs cmake 3.21)
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+  set(gperftools_is_top_level ON)
+else()
+  set(gperftools_is_top_level OFF)
+endif()
+
+# Default to RelWithDebInfo, but only when we're the main project and
+# the generator is single-config. Never override a user's choice.
+get_property(gperftools_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(gperftools_is_top_level AND NOT gperftools_multi_config AND NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING "Choose the build type" FORCE)
+endif()
 
 # The user can choose not to compile in the heap-profiler, or the
 # cpu-profiler.  There's also the possibility for a 'fully minimal'
@@ -19,8 +32,6 @@ set(DEFAULT_BUILD_DEBUGALLOC ON)
 set(DEFAULT_BUILD_MINIMAL OFF)
 
 set(DEFAULT_TCMALLOC_ALIGNMENT 16)
-
-set(HOST string(TOLOWER "${CMAKE_SYSTEM_NAME}"))
 
 if(MINGW OR MSVC)
   set(DEFAULT_BUILD_MINIMAL ON)
@@ -982,7 +993,6 @@ endif()
 
 if(BUILD_TESTING)
   get_directory_property(tests TESTS)
-  message("TESTS_ENVIRONMENT:${TESTS_ENVIRONMENT}")
   if(TESTS_ENVIRONMENT)
     foreach(test IN LISTS tests)
       set_tests_properties(${test} PROPERTIES ENVIRONMENT "${TESTS_ENVIRONMENT}")
@@ -990,4 +1000,6 @@ if(BUILD_TESTING)
   endif()
 endif()
 
-message(WARNING "note: gperftools' cmake support is incomplete and is best-effort only")
+if(gperftools_is_top_level)
+  message(WARNING "note: gperftools' cmake support is incomplete and is best-effort only")
+endif()
