@@ -160,7 +160,8 @@ cmake_dependent_option(
   "MSVC: statically override CRT malloc instead of runtime patching (needs static CRT)"
   OFF "MSVC" OFF)
 
-option(GPERFTOOLS_BUILD_BENCHMARK "Build benchmark" ON)
+# Benchmarks are built along with tests by default.
+option(GPERFTOOLS_BUILD_BENCHMARK "Build benchmark" ${BUILD_TESTING})
 
 option(GPERFTOOLS_ENABLE_STACKTRACE_VIA_BACKTRACE
        "Enable use of backtrace() for stacktrace capturing (may deadlock)"
