@@ -100,6 +100,11 @@ else()
   set(default_tcmalloc_pagesize 8)
 endif()
 
+option(
+        gperftools_build_minimal
+        "Build only tcmalloc-minimal (and maybe tcmalloc-minimal-debug)"
+        ${DEFAULT_BUILD_MINIMAL})
+
 cmake_dependent_option(
   GPERFTOOLS_BUILD_CPU_PROFILER "Build cpu-profiler" ${DEFAULT_BUILD_CPU_PROFILER}
   "NOT gperftools_build_minimal" OFF)
@@ -109,10 +114,6 @@ cmake_dependent_option(
 cmake_dependent_option(
   GPERFTOOLS_BUILD_DEBUGALLOC "Build debugalloc" ${DEFAULT_BUILD_DEBUGALLOC}
   "NOT gperftools_build_minimal" OFF)
-option(
-        gperftools_build_minimal
-        "Build only tcmalloc-minimal (and maybe tcmalloc-minimal-debug)"
-        ${DEFAULT_BUILD_MINIMAL})
 if(gperftools_build_minimal)
   set(GPERFTOOLS_BUILD_CPU_PROFILER OFF)
   set(GPERFTOOLS_BUILD_HEAP_PROFILER OFF)
