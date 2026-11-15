@@ -239,6 +239,14 @@ check_symbol_exists("valloc" "stdlib.h;malloc.h" HAVE_DECL_VALLOC)
 check_symbol_exists("pvalloc" "stdlib.h;malloc.h" HAVE_DECL_PVALLOC)
 set(CMAKE_REQUIRED_DEFINITIONS)
 
+# Set by libunwind detection below. Note, we initialize those, since
+# when we're a subproject, we'd otherwise inherit parent's variables
+# of the same name.
+set(unwind_libs)
+set(will_use_libunwind OFF)
+set(USE_LIBUNWIND)
+set(HAVE_LIBUNWIND_H 0)
+
 # We hardcode HAVE_MMAP to 1. There are no interesting systems anymore
 # without functional mmap. And our windows (except mingw) builds
 # aren't using autoconf. So we keep HAVE_MMAP define, but only to
@@ -248,18 +256,23 @@ if(NOT WIN32)
 endif()
 
 if(gperftools_enable_libunwind)
-  check_include_file("libunwind.h" HAVE_LIBUNWIND_H)
-  if(HAVE_LIBUNWIND_H)
-    find_library(libunwind_location NAMES unwind)
-    if(libunwind_location)
-      check_library_exists(
-        unwind backtrace ${libunwind_location} have_libunwind)
-    endif()
-    if(have_libunwind)
-      set(unwind_libs ${libunwind_location})
-      set(will_use_libunwind ON)
-      set(USE_LIBUNWIND 1)
-    endif()
+  # find_path/find_library (unlike check_include_file) look into
+  # CMAKE_PREFIX_PATH etc, so libunwind from e.g. vcpkg is found.
+  # Their results are (global) cache entries, so they're prefixed.
+  # Users can also set them to point us to specific libunwind.
+  find_path(GPERFTOOLS_LIBUNWIND_INCLUDE_DIR libunwind.h)
+  find_library(GPERFTOOLS_LIBUNWIND_LIBRARY NAMES unwind)
+  mark_as_advanced(GPERFTOOLS_LIBUNWIND_INCLUDE_DIR GPERFTOOLS_LIBUNWIND_LIBRARY)
+  if(GPERFTOOLS_LIBUNWIND_INCLUDE_DIR AND GPERFTOOLS_LIBUNWIND_LIBRARY)
+    check_library_exists(
+      unwind backtrace ${GPERFTOOLS_LIBUNWIND_LIBRARY} gperftools_have_libunwind)
+  endif()
+  if(gperftools_have_libunwind)
+    set(HAVE_LIBUNWIND_H 1)
+    include_directories(${GPERFTOOLS_LIBUNWIND_INCLUDE_DIR})
+    set(unwind_libs ${GPERFTOOLS_LIBUNWIND_LIBRARY})
+    set(will_use_libunwind ON)
+    set(USE_LIBUNWIND 1)
   endif()
 endif()
 
