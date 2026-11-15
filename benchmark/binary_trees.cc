@@ -24,12 +24,11 @@
  */
 
 #include <algorithm>
-#include <errno.h>
 #include <iostream>
-#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <thread>
 #include <vector>
 
 struct Node {
@@ -85,27 +84,17 @@ void run(int given_depth) {
   delete long_lived_tree;
 }
 
-static void* run_tramp(void* _a) {
-  intptr_t a = reinterpret_cast<intptr_t>(_a);
-  run(a);
-  return 0;
-}
-
 int main(int argc, char* argv[]) {
   int given_depth = argc >= 2 ? atoi(argv[1]) : 20;
   int thread_count = std::max(1, argc >= 3 ? atoi(argv[2]) : 1) - 1;
-  std::vector<pthread_t> threads(thread_count);
+  std::vector<std::thread> threads;
 
   for (int i = 0; i < thread_count; i++) {
-    int rv = pthread_create(&threads[i], nullptr, run_tramp, reinterpret_cast<void*>(given_depth));
-    if (rv) {
-      errno = rv;
-      perror("pthread_create");
-    }
+    threads.emplace_back(run, given_depth);
   }
-  run_tramp(reinterpret_cast<void*>(given_depth));
-  for (int i = 0; i < thread_count; i++) {
-    pthread_join(threads[i], nullptr);
+  run(given_depth);
+  for (auto& t : threads) {
+    t.join();
   }
   return 0;
 }
