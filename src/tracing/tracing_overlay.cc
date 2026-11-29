@@ -33,7 +33,9 @@
 // the underlying chunk to the metadata (non-zero only for aligned
 // allocations with alignment > 16) and the trace token of the
 // allocation. Tokens are produced by MallocTracer which records all
-// malloc/free/realloc events into the trace.
+// malloc/free/realloc events into the trace. Note, realloc-s are
+// recorded as realloc events regardless of whether they moved or
+// not (see TracingReallocKeepOld).
 //
 // With --enable-tracing (ENABLE_TRACING), it is built into every
 // tcmalloc variant. ThreadCache::InitModule calls SetupTracingMalloc
@@ -193,30 +195,57 @@ void TracingFree(void* ptr, size_t size_hint, size_t align, uint32_t flags) {
   }
 }
 
-bool TracingResizeInPlace(void* ptr, size_t new_size) {
+size_t TracingUsableSize(const void* ptr);
+
+// Every successful realloc (in place or moved) is recorded as single
+// realloc event, so that trace has full fidelity of realloc calls.
+void* TracingReallocKeepOld(void* ptr, size_t new_size) {
   TracingMeta* meta = MetaOf(ptr);
-  size_t extra = ExtraOf(meta);
-  if (PREDICT_FALSE(new_size + extra < new_size)) {
-    return false;
-  }
-  if (!tracing_next->ResizeInPlace(RawOf(ptr, meta), new_size + extra)) {
-    // Dispatcher will do malloc + free, which we'll trace as such.
-    return false;
-  }
   uint64_t old_token = meta->token;
-  meta->token = MallocTracer::WithInstance([old_token, new_size](MallocTracer* tracer) {
+  if (PREDICT_FALSE(new_size + kMetaSize < new_size)) {
+    return nullptr;  // overflow
+  }
+
+  char* new_raw;
+  if (PREDICT_TRUE(meta->offset == 0)) {
+    // Our metadata is part of the contents the next layer preserves
+    // (in place or not).
+    new_raw = static_cast<char*>(tracing_next->ReallocKeepOld(RawOf(ptr, meta), new_size + kMetaSize));
+    if (PREDICT_FALSE(new_raw == nullptr)) {
+      return nullptr;
+    }
+  } else {
+    // Aligned chunk. Realloc only promises default alignment, so we
+    // move it into regular (offset 0) chunk. Otherwise we'd keep
+    // wasting alignment padding across all future reallocs.
+    new_raw = static_cast<char*>(tracing_next->Malloc(new_size + kMetaSize, 0, kKindMalloc));
+    if (PREDICT_FALSE(new_raw == nullptr)) {
+      return nullptr;
+    }
+    memcpy(new_raw + kMetaSize, ptr, std::min(TracingUsableSize(ptr), new_size));
+  }
+
+  char* new_ptr = new_raw + kMetaSize;
+  TracingMeta* new_meta = MetaOf(new_ptr);
+  new_meta->offset = 0;
+  new_meta->token = MallocTracer::WithInstance([old_token, new_size](MallocTracer* tracer) {
     if (old_token == MallocTracer::kUntracedToken) {
       return old_token;  // allocation of untraced thread stays untraced
     }
     if (!tracer) {
-      // Untraced thread resizing traced allocation. We keep the old
+      // Untraced thread reallocating traced allocation. We keep the old
       // token, so that the eventual free still matches the traced
       // malloc (just with stale size).
       return old_token;
     }
     return tracer->TraceRealloc(old_token, new_size);
   });
-  return true;
+  if (new_ptr != ptr) {
+    // Moved. Dispatcher will free old chunk via TracingFree, which
+    // must not record anything: realloc event above covers it.
+    meta->token = MallocTracer::kUntracedToken;
+  }
+  return new_ptr;
 }
 
 size_t TracingNAllocX(size_t size, size_t align) {
@@ -275,7 +304,7 @@ bool TracingOwns(const void* ptr) {
 }
 
 const AllocOps tracing_overlay = {
-    TracingMalloc, TracingFree, TracingResizeInPlace, TracingNAllocX, TracingUsableSize, TracingOwns,
+    TracingMalloc, TracingFree, TracingReallocKeepOld, TracingNAllocX, TracingUsableSize, TracingOwns,
 };
 
 // MallocExtension instance which wraps the previous one (i.e. like

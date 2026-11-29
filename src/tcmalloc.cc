@@ -257,28 +257,28 @@ ATTRIBUTE_NOINLINE size_t tc_malloc_size(void* p) PERFTOOLS_NOTHROW;
 namespace tcmalloc {
 void* BaseMalloc(size_t size, size_t align, uint32_t flags);
 void BaseFree(void* ptr, size_t size_hint, size_t align, uint32_t flags);
-bool BaseResizeInPlace(void* ptr, size_t new_size);
+void* BaseReallocKeepOld(void* ptr, size_t new_size);
 size_t BaseNAllocX(size_t size, size_t align);
 size_t BaseUsableSize(const void* ptr);
 bool BaseOwns(const void* ptr);
 
 void* InitialMalloc(size_t size, size_t align, uint32_t flags);
 void InitialFree(void* ptr, size_t size_hint, size_t align, uint32_t flags);
-bool InitialResizeInPlace(void* ptr, size_t new_size);
+void* InitialReallocKeepOld(void* ptr, size_t new_size);
 size_t InitialNAllocX(size_t size, size_t align);
 size_t InitialUsableSize(const void* ptr);
 bool InitialOwns(const void* ptr);
 
 void* HooksOverlayMalloc(size_t size, size_t align, uint32_t flags);
 void HooksOverlayFree(void* ptr, size_t size_hint, size_t align, uint32_t flags);
-bool HooksOverlayResizeInPlace(void* ptr, size_t new_size);
+void* HooksOverlayReallocKeepOld(void* ptr, size_t new_size);
 size_t HooksOverlayNAllocX(size_t size, size_t align);
 size_t HooksOverlayUsableSize(const void* ptr);
 bool HooksOverlayOwns(const void* ptr);
 
-const AllocOps base_ops = {BaseMalloc, BaseFree, BaseResizeInPlace, BaseNAllocX, BaseUsableSize, BaseOwns};
-const AllocOps initial_ops = {InitialMalloc, InitialFree, InitialResizeInPlace, InitialNAllocX, InitialUsableSize, InitialOwns};
-const AllocOps hooks_overlay = {HooksOverlayMalloc, HooksOverlayFree, HooksOverlayResizeInPlace, HooksOverlayNAllocX, HooksOverlayUsableSize, HooksOverlayOwns};
+const AllocOps base_ops = {BaseMalloc, BaseFree, BaseReallocKeepOld, BaseNAllocX, BaseUsableSize, BaseOwns};
+const AllocOps initial_ops = {InitialMalloc, InitialFree, InitialReallocKeepOld, InitialNAllocX, InitialUsableSize, InitialOwns};
+const AllocOps hooks_overlay = {HooksOverlayMalloc, HooksOverlayFree, HooksOverlayReallocKeepOld, HooksOverlayNAllocX, HooksOverlayUsableSize, HooksOverlayOwns};
 
 const AllocOps* active_overlay = &initial_ops;
 const AllocOps* top_ops = &base_ops;
@@ -1821,8 +1821,20 @@ void BaseFree(void* ptr, size_t size_hint, size_t align, uint32_t flags) {
   ASSERT(!AllocFlagsHasSized(flags) || AllocFlagsHasAligned(flags) || ValidateSizeHint(ptr, size_hint));
   do_free(ptr);
 }
-bool BaseResizeInPlace(void* ptr, size_t new_size) {
-  return (BaseUsableSize(ptr) == BaseNAllocX(new_size, 0));
+void* BaseReallocKeepOld(void* ptr, size_t new_size) {
+  // Same as do_realloc_with_callback, but without OOM handling,
+  // without invalid pointers handling (overlays only get pointers
+  // they handed out) and without freeing old chunk (see AllocOps).
+  size_t currently_usable = BaseUsableSize(ptr);
+  if (currently_usable == BaseNAllocX(new_size, 0)) {
+    return ptr;
+  }
+  void* new_ptr = do_malloc(new_size);
+  if (PREDICT_FALSE(new_ptr == nullptr)) {
+    return nullptr;
+  }
+  memcpy(new_ptr, ptr, std::min(currently_usable, new_size));
+  return new_ptr;
 }
 size_t BaseNAllocX(size_t size, size_t align) { return nallocx_no_overlay(size, align); }
 size_t BaseUsableSize(const void* ptr) { return GetSizeWithCallback(ptr, &InvalidGetAllocatedSize); }
@@ -1846,8 +1858,8 @@ void* InitialMalloc(size_t size, size_t align, uint32_t flags) {
 void InitialFree(void* ptr, size_t size_hint, size_t align, uint32_t flags) {
   return InitialGetUnderlying()->Free(ptr, size_hint, align, flags);
 }
-bool InitialResizeInPlace(void* ptr, size_t new_size) {
-  return InitialGetUnderlying()->ResizeInPlace(ptr, new_size);
+void* InitialReallocKeepOld(void* ptr, size_t new_size) {
+  return InitialGetUnderlying()->ReallocKeepOld(ptr, new_size);
 }
 size_t InitialNAllocX(size_t size, size_t align) {
   return InitialGetUnderlying()->NAllocX(size, align);
@@ -1868,13 +1880,20 @@ void HooksOverlayFree(void* ptr, size_t size_hint, size_t align, uint32_t flags)
   InvokeDeleteHook(ptr);
   top_ops->Free(ptr, size_hint, align, flags);
 }
-bool HooksOverlayResizeInPlace(void* ptr, size_t new_size) {
-  if (top_ops->ResizeInPlace(ptr, new_size)) {
+void* HooksOverlayReallocKeepOld(void* ptr, size_t new_size) {
+  void* ret = top_ops->ReallocKeepOld(ptr, new_size);
+  if (ret == ptr) {
+    // In place: report the size change as delete + new of the same
+    // pointer.
     InvokeDeleteHook(ptr);
     InvokeNewHook(ptr, new_size);
-    return true;
+  } else if (ret != nullptr) {
+    // Moved. Old chunk is still allocated (see AllocOps), and its
+    // delete hook runs when dispatcher frees it (via our Free), before
+    // it can be reused.
+    InvokeNewHook(ret, new_size);
   }
-  return false;
+  return ret;
 }
 size_t HooksOverlayNAllocX(size_t size, size_t align) {
   return top_ops->NAllocX(size, align);
@@ -1968,21 +1987,20 @@ ATTRIBUTE_NOINLINE void* dispatch_realloc(void* old_ptr, size_t new_size, const 
   if (PREDICT_FALSE(tcmalloc::IsEmergencyPtr(old_ptr))) {
     return tcmalloc::EmergencyRealloc(old_ptr, new_size);
   }
-  if (overlay->ResizeInPlace(old_ptr, new_size)) {
-    return old_ptr;
-  }
   // NOTE: emergency ptr has been handled above and we're not yet
   // handling windows "invalid free goes to underlying heap".
-  size_t currently_usable = overlay->UsableSize(old_ptr);
-  void* new_ptr = overlay->Malloc(new_size, 0, 0);
+  void* new_ptr = overlay->ReallocKeepOld(old_ptr, new_size);
   if (PREDICT_FALSE(new_ptr == nullptr)) {
-    new_ptr = HandleOOM(kMallocOOM, [&] () { return overlay->Malloc(new_size, 0, 0); });
+    new_ptr = HandleOOM(kMallocOOM, [&] () { return overlay->ReallocKeepOld(old_ptr, new_size); });
     if (new_ptr == nullptr) {
       return nullptr;
     }
   }
-  memcpy(new_ptr, old_ptr, std::min(currently_usable, new_size));
-  overlay->Free(old_ptr, 0, 0, 0);
+  ASSERT(overlay->UsableSize(new_ptr) >= new_size);
+  if (new_ptr != old_ptr) {
+    // Moved. See AllocOps::ReallocKeepOld.
+    overlay->Free(old_ptr, 0, 0, kKindMalloc);
+  }
   return new_ptr;
 }
 

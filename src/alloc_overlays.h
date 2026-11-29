@@ -44,9 +44,10 @@
 // Above the overlays sits the dispatcher (in tcmalloc.cc). It owns the
 // policy common to all overlays: OOM handling (errno, new_handler,
 // bad_alloc, tc_new_mode), calloc, memalign family argument
-// validation and the realloc algorithm. Overlays never do OOM handling
-// or retries. Realloc is done by the dispatcher in terms of
-// ResizeInPlace, Malloc, UsableSize and Free.
+// validation. Overlays never do OOM handling or retries. Realloc is
+// delegated to overlays (AllocOps::ReallocKeepOld), and dispatcher
+// does OOM handling (and retries) on top. When it moves, the
+// dispatcher frees the old chunk (via overlay's Free).
 //
 // Allocation fast paths check one global pointer (active_overlay) and
 // tail-call the dispatcher when it is non-null.
@@ -91,14 +92,28 @@ struct AllocOps {
   // align: 0 = default alignment; otherwise a power of 2 the caller asked for.
   // Returns nullptr on failure; never does OOM handling.
   void* (*Malloc)(size_t size, size_t align, uint32_t flags);
-  // Free, ResizeInPlace and UsableSize only get pointers that were
+  // Free, ReallocKeepOld and UsableSize only get pointers that were
   // returned by this overlay's Malloc (dispatcher handles emergency
   // malloc's chunks itself). Overlays may treat anything else as a bug.
   //
   // ptr != nullptr. size_hint valid iff (flags & kSized). align = 0 unless aligned delete.
   void (*Free)(void* ptr, size_t size_hint, size_t align, uint32_t flags);
-  // ptr != nullptr, new_size != 0. true = resized in place (ptr stays valid with new size).
-  bool (*ResizeInPlace)(void* ptr, size_t new_size);
+  // ptr != nullptr, new_size != 0. Either resizes in place
+  // (returning ptr), or allocates a new chunk and copies contents
+  // (up to min(UsableSize(ptr), new_size)) into it. In the later case
+  // ptr is NOT freed: it stays a valid allocation of this overlay
+  // (and every overlay below), and the dispatcher then frees it via
+  // Free(ptr, 0, 0, kKindMalloc). This way, layers above the one that
+  // moved (notably hooks overlay) see the old chunk freed via their
+  // Free, after the new chunk exists, and before old chunk can be
+  // reused. Overlays may change their own metadata of the old chunk
+  // (e.g. so that their Free of it does nothing special).
+  //
+  // The result is chunk of malloc kind with default alignment, just
+  // like Malloc(new_size, 0, kKindMalloc) would return. Just like
+  // Malloc, returns nullptr on failure (OOM), in which case nothing
+  // has changed. Dispatcher may then retry it (see HandleOOM).
+  void* (*ReallocKeepOld)(void* ptr, size_t new_size);
   // NAllocX and UsableSize must be consistent: for every p returned
   // by Malloc(size, align, ...), UsableSize(p) == NAllocX(size,
   // align). Dispatcher checks that in debug builds. (Emergency

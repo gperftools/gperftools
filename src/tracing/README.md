@@ -78,8 +78,9 @@ small header (token and offset to the start of the underlying
 allocation) to the actual allocation. So we spend extra 16 bytes per
 allocation for that (or `alignment` bytes for aligned allocations with
 alignment above 16, so that the returned pointer stays aligned). See
-`tracing_overlay.cc` for that part. It wraps allocator `Malloc`/`Free`
-operations, invokes per-thread `MallocTracer` for actual trace event
+`tracing_overlay.cc` for that part. It wraps allocator
+`Malloc`/`Free`/`ReallocKeepOld` operations (every successful realloc is
+recorded as a single realloc event, whether it moved or not), invokes per-thread `MallocTracer` for actual trace event
 saving and token allocation and handles storing of token in the extra
 space allocated for each allocation.
 

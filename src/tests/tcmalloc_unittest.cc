@@ -1795,7 +1795,7 @@ const AllocOps ops = {
       last_free = {last_free.calls + 1, ptr, size_hint, align, flags};
       next->Free(ptr, size_hint, align, flags);
     },
-    [](void* ptr, size_t new_size) { return next->ResizeInPlace(ptr, new_size); },
+    [](void* ptr, size_t new_size) { return next->ReallocKeepOld(ptr, new_size); },
     [](size_t size, size_t align) { return next->NAllocX(size, align); },
     [](const void* ptr) { return next->UsableSize(ptr); },
     [](const void* ptr) { return next->Owns(ptr); },
@@ -1935,6 +1935,16 @@ TEST(TCMallocTest, OverlayFlagsFidelity) {
     CHECK_MALLOC("tc_newarray_aligned", p, kSize, kAlign, kKindNewArray | kAligned);
     tc_deletearray_sized_aligned(p, kSize, kAlignVal);
     CHECK_FREE("tc_deletearray_sized_aligned", p, kSize, kAlign, kKindNewArray | kSized | kAligned);
+
+    // Moving realloc doesn't go through our Malloc, but dispatcher
+    // frees the old chunk via our Free (see AllocOps::ReallocKeepOld).
+    p = tc_malloc(kSize);
+    CHECK_MALLOC("tc_malloc", p, kSize, 0, kKindMalloc);
+    void* q = tc_realloc(p, kSize * 1000);
+    ASSERT_EQ(rl::last_malloc.calls, 0);
+    CHECK_FREE("tc_realloc (moved)", p, 0, 0, kKindMalloc);
+    tc_free(q);
+    CHECK_FREE("tc_free", q, 0, 0, kKindMalloc);
   });
 #undef CHECK_MALLOC
 #undef CHECK_FREE
@@ -1966,6 +1976,8 @@ static_assert(sizeof(Header) <= kMinHeader);
 constexpr int kMaxLive = 1024;
 const void* live_ptrs[kMaxLive];
 int live;
+// Number of reallocs that moved.
+int reallocs_moved;
 
 bool IsLive(const void* ptr) {
   for (const void* p : live_ptrs) {
@@ -2049,9 +2061,23 @@ const AllocOps ops = {
       }
       next->Free(static_cast<char*>(ptr) - header_size, size_hint, align, flags);
     },
-    [](void* ptr, size_t new_size) {
+    [](void* ptr, size_t new_size) -> void* {
       size_t header_size = GetHeader(ptr)->header_size;
-      return new_size + header_size >= new_size && next->ResizeInPlace(Base(ptr), new_size + header_size);
+      if (new_size + header_size < new_size) {
+        return nullptr;
+      }
+      void* base = next->ReallocKeepOld(Base(ptr), new_size + header_size);
+      if (base == nullptr) {
+        return nullptr;
+      }
+      // Our header is part of contents next layer copied.
+      void* new_ptr = static_cast<char*>(base) + header_size;
+      if (new_ptr != ptr) {
+        // Old block stays live until dispatcher frees it (via our Free).
+        AddLive(new_ptr);
+        reallocs_moved++;
+      }
+      return new_ptr;
     },
     [](size_t size, size_t align) { return next->NAllocX(AdjustSize(size) + HeaderSize(align), align) - HeaderSize(align); },
     [](const void* ptr) { return next->UsableSize(Base(ptr)) - GetHeader(ptr)->header_size; },
@@ -2155,6 +2181,7 @@ TEST(TCMallocTest, PaddingOverlay) {
     // realloc(p, 0) into allocating a new minimal-sized block and
     // freeing p.
     CHECK(tc_realloc(p, 0) == nullptr);
+    CHECK_GT(pl::reallocs_moved, 0);
 
     p = static_cast<char*>(tc_memalign(4096, 100));
     memset(p, 0x11, 100);
@@ -2195,7 +2222,18 @@ const AllocOps ops = {
       return next->Malloc(size, align, flags);
     },
     [](void* ptr, size_t size_hint, size_t align, uint32_t flags) { next->Free(ptr, size_hint, align, flags); },
-    [](void* ptr, size_t new_size) { return next->ResizeInPlace(ptr, new_size); },
+    [](void* ptr, size_t new_size) -> void* {
+      // Note, reallocs to target size count (and fail) just like mallocs.
+      if (new_size != target_size) {
+        return next->ReallocKeepOld(ptr, new_size);
+      }
+      malloc_calls++;
+      if (fail_remaining > 0) {
+        fail_remaining--;
+        return nullptr;
+      }
+      return next->ReallocKeepOld(ptr, new_size);
+    },
     [](size_t size, size_t align) { return next->NAllocX(size, align); },
     [](const void* ptr) { return next->UsableSize(ptr); },
     [](const void* ptr) { return next->Owns(ptr); },
@@ -2319,6 +2357,20 @@ TEST(TCMallocTest, FailingOverlayOOMPolicy) {
     CHECK_EQ(r.err, ENOMEM);
     CHECK_EQ(r.malloc_calls, 3);
     CHECK_EQ(r.handler_calls, 2);
+
+    // realloc in "new mode" retries the whole (overlay's) realloc after
+    // new handler returns, and keeps contents.
+    old_block = static_cast<char*>(noopt(malloc(kSize)));
+    memset(old_block, 0x44, kSize);
+    fl::Setup(kSize * 10, 2, 3);
+    r = grab(noopt(realloc(old_block, kSize * 10)));
+    CHECK(r.ptr != nullptr);
+    CHECK_EQ(r.malloc_calls, 3);
+    CHECK_EQ(r.handler_calls, 2);
+    for (size_t i = 0; i < kSize; i++) {
+      CHECK_EQ(static_cast<char*>(r.ptr)[i], 0x44);
+    }
+    free(r.ptr);
 
     // ... but not tc_malloc_skip_new_handler
     fl::Setup(kSize, 1, 1);
@@ -2526,7 +2578,8 @@ TEST(TCMallocTest, NewDeleteHooksReallocOrder) {
   events = rec.Take();
   EXPECT_EQ(events, HookEvents{HookRecorder::New(p, 100)});
 
-  // Moved: new hook for new pointer, then delete hook for old
+  // Moved: new hook for new pointer, then delete hook for old (which
+  // runs before old chunk is actually freed).
   rec.Start();
   void* q = noopt(realloc(p, 100000));
   events = rec.Take();
@@ -2558,6 +2611,56 @@ TEST(TCMallocTest, NewDeleteHooksReallocOrder) {
   EXPECT_EQ(z, nullptr);
 
   free(q);
+}
+
+// Failed realloc attempts (including those retried, see HandleOOM)
+// don't run any hooks. Only the successful one does.
+TEST(TCMallocTest, NewDeleteHooksReallocOOM) {
+  namespace fl = failing_overlay;
+  constexpr size_t kSize = 12345;  // unlikely to be allocated by anyone else
+
+  std::new_handler old_handler = std::set_new_handler(nullptr);
+  int old_mode = tc_set_new_mode(0);
+
+  HookRecorder rec;
+  void* p = noopt(malloc(100));
+  memset(p, 0x55, 100);
+  void* failed;
+  void* q;
+  int err;
+  HookEvents failed_events, retried_events;
+  // Note, failing overlay is transparent (other than for kSize-d
+  // allocations), so we can malloc and free across its scope.
+  TestingPortal::Get()->WithOverlay(&fl::ops, &fl::next, [&]() {
+    fl::Setup(kSize, 1, 0);
+    rec.Start();
+    failed = noopt(realloc(p, kSize));
+    err = errno;
+    failed_events = rec.Take();
+
+    tc_set_new_mode(1);
+    fl::Setup(kSize, 2, 3);
+    rec.Start();
+    q = noopt(realloc(p, kSize));
+    retried_events = rec.Take();
+    tc_set_new_mode(0);
+    std::set_new_handler(nullptr);
+  });
+
+  EXPECT_EQ(failed, nullptr);
+  EXPECT_EQ(err, ENOMEM);
+  EXPECT_EQ(failed_events, HookEvents{});
+
+  ASSERT_NE(q, nullptr);
+  EXPECT_EQ(fl::handler_calls, 2);
+  EXPECT_EQ(retried_events, (HookEvents{HookRecorder::New(q, kSize), HookRecorder::Delete(p)}));
+  for (size_t i = 0; i < 100; i++) {
+    ASSERT_EQ(static_cast<char*>(q)[i], 0x55);
+  }
+  free(q);
+
+  tc_set_new_mode(old_mode);
+  std::set_new_handler(old_handler);
 }
 
 TEST(TCMallocTest, NewDeleteHooksAddRemoveWhileAllocating) {

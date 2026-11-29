@@ -1121,11 +1121,17 @@ static void DebugFree(void* ptr, size_t size_hint, size_t align, uint32_t flags)
   b->Deallocate(KindToType(flags), ptr, (flags & kSized) != 0, size_hint);
 }
 
-static bool DebugResizeInPlace(void* ptr, size_t new_size) {
+static void* DebugReallocKeepOld(void* ptr, size_t new_size) {
   // Realloc always moves under debug allocator. But lets catch type
-  // mismatches early.
+  // mismatches early (before allocating new chunk). Dispatcher then
+  // frees ptr via DebugFree.
   MallocBlock::FromRawPointer(ptr)->Check(MallocBlock::kMallocType, ptr);
-  return false;
+  void* new_ptr = DebugMalloc(new_size, 0, kKindMalloc);
+  if (new_ptr == nullptr) {
+    return nullptr;
+  }
+  memcpy(new_ptr, ptr, std::min(MallocBlock::UserSize(ptr), new_size));
+  return new_ptr;
 }
 
 static size_t DebugNAllocX(size_t size, size_t align) {
@@ -1153,7 +1159,7 @@ static bool DebugOwns(const void* p) {
 }
 
 static const AllocOps debug_overlay = {
-    DebugMalloc, DebugFree, DebugResizeInPlace, DebugNAllocX, DebugUsableSize, DebugOwns,
+    DebugMalloc, DebugFree, DebugReallocKeepOld, DebugNAllocX, DebugUsableSize, DebugOwns,
 };
 
 }  // namespace tcmalloc
