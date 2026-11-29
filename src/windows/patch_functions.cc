@@ -314,6 +314,12 @@ class LibcInfoWithPatchFunctions : public LibcInfo {
   // OrigFn(kFree). kFlags are passed to overlays.
   template <uint32_t kFlags = tcmalloc::kKindMalloc>
   static void FreeFastPathPatched(void* ptr, bool size_given, size_t size, int orig_free_idx);
+  // Overlay paths of FreeFastPathPatched and Perftools__msize. Out of
+  // line, so that fast paths only check active_overlay and call/jump
+  // here.
+  template <uint32_t kFlags>
+  static ATTRIBUTE_NOINLINE void FreeWithOverlay(void* ptr, int orig_free_idx, const tcmalloc::AllocOps* overlay);
+  static ATTRIBUTE_NOINLINE size_t MsizeWithOverlay(void* ptr, const tcmalloc::AllocOps* overlay);
 
   // realloc of a foreign (pre-patch CRT) pointer while overlays are active
   static void* ReallocForeignWithOverlay(void* old_ptr, size_t new_size, const tcmalloc::AllocOps* overlay);
@@ -851,18 +857,7 @@ template <int T>
 template <uint32_t kFlags>
 ALWAYS_INLINE void LibcInfoWithPatchFunctions<T>::FreeFastPathPatched(void* ptr, bool size_given, size_t size, int orig_free_idx) {
   if (const AllocOps* overlay = tcmalloc::ActiveOverlay(); PREDICT_FALSE(overlay != nullptr)) {
-    if (tcmalloc::IsOwnedByUs(ptr)) {
-      return tcmalloc::dispatch_free<kFlags>(ptr, 0, 0, overlay);
-    }
-    // fine to skip overlays for foreign pointers.
-    //
-    // TODO: this silently assumes that tcmalloc with overlays always uses
-    // pointers "owned by us". Strictly speaking some possible overlay
-    // implementations could violate it. Here we're forced to assume
-    // !not-ours -> must be pre-patched pointer, which won't work for
-    // those fancier overlays. So, eventually, we'll need to solve it
-    // somehow, or perhaps forbid general overlays on patched windows
-    // runtime.
+    return FreeWithOverlay<kFlags>(ptr, orig_free_idx, overlay);
   }
 
   // Passing e.g. OrigFn(kFree) makes us call the original windows
@@ -873,6 +868,30 @@ ALWAYS_INLINE void LibcInfoWithPatchFunctions<T>::FreeFastPathPatched(void* ptr,
   do_free_with_callback(ptr, orig, size_given, size);
 }
 
+
+template <int T>
+template <uint32_t kFlags>
+void LibcInfoWithPatchFunctions<T>::FreeWithOverlay(void* ptr, int orig_free_idx, const AllocOps* overlay) {
+  // Note, we ask overlays and not base (IsOwnedByUs). Transforming
+  // overlays may hand out pointers base doesn't recognize. E.g. ones
+  // past the first page of a large span, which isn't in pagemap.
+  if (tcmalloc::dispatch_owns(ptr, overlay)) {
+    return tcmalloc::dispatch_free<kFlags>(ptr, 0, 0, overlay);
+  }
+  // fine to skip overlays for foreign (pre-patch) pointers. Base
+  // pointers not owned by overlays (e.g. allocated before
+  // TestingPortal::WithOverlay) end up here too, and base frees them.
+  do_free_with_callback(ptr, (void (*)(void*))OrigFn(orig_free_idx), false, 0);
+}
+
+template <int T>
+size_t LibcInfoWithPatchFunctions<T>::MsizeWithOverlay(void* ptr, const AllocOps* overlay) {
+  if (tcmalloc::dispatch_owns(ptr, overlay)) {  // see FreeWithOverlay
+    return tcmalloc::dispatch_usable_size(ptr, overlay);
+  }
+  // Foreign (pre-patch) pointers go to original _msize.
+  return GetSizeWithCallback(ptr, (size_t (*)(const void*))OrigFn(k_Msize));
+}
 
 template <int T>
 void* LibcInfoWithPatchFunctions<T>::Perftools_malloc(size_t size) __THROW {
@@ -963,7 +982,7 @@ void* LibcInfoWithPatchFunctions<T>::Perftools_realloc(void* old_ptr, size_t new
     return nullptr;
   }
   if (const AllocOps* overlay = tcmalloc::ActiveOverlay(); PREDICT_FALSE(overlay != nullptr)) {
-    if (!tcmalloc::IsOwnedByUs(old_ptr)) {
+    if (!tcmalloc::dispatch_owns(old_ptr, overlay)) {  // see FreeWithOverlay
       return ReallocForeignWithOverlay(old_ptr, new_size, overlay);
     }
     return tcmalloc::dispatch_realloc(old_ptr, new_size, overlay);
@@ -1033,11 +1052,7 @@ void LibcInfoWithPatchFunctions<T>::Perftools_deletearray_nothrow(void* p, const
 template <int T>
 size_t LibcInfoWithPatchFunctions<T>::Perftools__msize(void* ptr) __THROW {
   if (const AllocOps* overlay = tcmalloc::ActiveOverlay(); PREDICT_FALSE(overlay != nullptr)) {
-    if (tcmalloc::IsOwnedByUs(ptr)) {
-      return tcmalloc::dispatch_usable_size(ptr, overlay);
-    }
-    // Foreign (pre-patch) pointers go to original _msize below. See
-    // also FreeFastPathPatched.
+    return MsizeWithOverlay(ptr, overlay);
   }
   return GetSizeWithCallback(ptr, (size_t (*)(const void*))OrigFn(k_Msize));
 }
