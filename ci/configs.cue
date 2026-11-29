@@ -104,7 +104,7 @@ configs: [
 		msvc: true
 		runners: ["windows-latest"]
 		configure: [
-			"-DCMAKE_BUILD_TYPE=\(_buildType[o])",
+			"-DCMAKE_BUILD_TYPE=\(_msvcBuildType[o])",
 			"-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
 			"-DGPERFTOOLS_BUILD_MINIMAL=ON",
 		]
@@ -131,3 +131,9 @@ _mingwToolchains: [
 ]
 
 _buildType: {opt: "RelWithDebInfo", dbg: "Debug"}
+
+// MSVC opt builds Release, since CMake's RelWithDebInfo for MSVC
+// gives poor optimization (/Ob1: only functions marked inline get
+// inlined, plus incremental linking). And patching is sensitive to
+// codegen, so we test what users actually get.
+_msvcBuildType: {opt: "Release", dbg: "Debug"}

@@ -227,7 +227,7 @@
             "ccache": false,
             "ccacheCompilers": [],
             "configure": [
-                "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+                "-DCMAKE_BUILD_TYPE=Release",
                 "-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
                 "-DGPERFTOOLS_BUILD_MINIMAL=ON"
             ],
