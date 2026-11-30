@@ -94,6 +94,7 @@
 #include <psapi.h>   // for EnumProcessModules, GetModuleInformation, etc.
 #include <set>
 #include <map>
+#include <new>   // for std::nothrow_t
 #include <vector>
 #include <base/logging.h>
 #include "base/spinlock.h"
