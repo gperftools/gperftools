@@ -182,6 +182,16 @@ static void NTAPI on_tls_callback_mingw(PVOID h, DWORD dwReason, PVOID pv) {
 
 extern "C" {
 __attribute__((section(".CRT$XLB"), used)) PIMAGE_TLS_CALLBACK p_thread_callback_tcmalloc = on_tls_callback_mingw;
+
+// Loader only runs TLS callbacks of modules that have PE TLS
+// directory. Which mingw's crt (tlssup.c) defines as _tls_used, and
+// ld puts into PE header. But it is only linked in when something
+// references it, e.g. native TLS variables. With emutls (gcc) we
+// have none, and recent mingw-w64 crt (v14) doesn't reference it
+// either. So we reference it ourselves, like /INCLUDE:_tls_used
+// above for MSVC.
+extern const IMAGE_TLS_DIRECTORY _tls_used;
+__attribute__((used)) const void* const p_tls_used_tcmalloc = &_tls_used;
 }
 
 #endif  // #ifdef _MSC_VER
