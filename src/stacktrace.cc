@@ -72,13 +72,13 @@
 
 #include "stacktrace_internal.h"
 
-#include <stdlib.h>  // for getenv
+#include <stdlib.h>
 #include <string.h>  // for strcmp
 #include <stdio.h>   // for fprintf
 
 #include "base/commandlineflags.h"
 #include "base/googleinit.h"
-#include "getenv_safe.h"
+#include "base/getenv.h"
 
 #if HAVE_DECL_BACKTRACE
 #define STACKTRACE_INL_HEADER "stacktrace_generic-inl.h"
@@ -396,7 +396,7 @@ static void init_default_stack_impl_inner(void) {
   }
   get_stack_impl = all_impls[0];
   get_stack_impl_inited = true;
-  const char* val = TCMallocGetenvSafe("TCMALLOC_STACKTRACE_METHOD");
+  const char* val = tcmalloc::GetEnv("TCMALLOC_STACKTRACE_METHOD");
   if (!val || !*val) {
     // If no explicit implementation is requested, consider changing
     // libunwind->generic_fp in some cases.

@@ -59,7 +59,7 @@
 #include "base/basictypes.h"
 #include "base/static_storage.h"
 #include "internal_logging.h"
-#include "getenv_safe.h"
+#include "base/getenv.h"
 #include "tracing/malloc_tracer.h"
 #include "tcmalloc_internal.h"
 
@@ -392,7 +392,7 @@ void SetupTracingMalloc() {
   // itself up lazily on first traced event. And module initializers
   // in tracing/malloc_tracer.cc and tracing/tracer_buffer.cc start
   // the dumper and saver threads, and open the output file.
-  if (TCMallocGetenvSafe("TCMALLOC_TRACE_OUTPUT") == nullptr) {
+  if (tcmalloc::GetEnv("TCMALLOC_TRACE_OUTPUT") == nullptr) {
     return;
   }
   MallocTracer::Activate();

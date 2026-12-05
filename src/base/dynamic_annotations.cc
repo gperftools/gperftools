@@ -43,13 +43,13 @@
 #endif  // defined __has_include
 
 #include "base/dynamic_annotations.h"
-#include "getenv_safe.h"  // for TCMallocGetenvSafe
+#include "base/getenv.h"
 
 static int GetRunningOnValgrind(void) {
 #ifdef RUNNING_ON_VALGRIND
   if (RUNNING_ON_VALGRIND) return 1;
 #endif
-  const char* running_on_valgrind_str = TCMallocGetenvSafe("RUNNING_ON_VALGRIND");
+  const char* running_on_valgrind_str = tcmalloc::GetEnv("RUNNING_ON_VALGRIND");
   if (running_on_valgrind_str) {
     return strcmp(running_on_valgrind_str, "0") != 0;
   }

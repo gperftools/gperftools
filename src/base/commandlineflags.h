@@ -52,8 +52,9 @@
 #include <config.h>
 #include <string>
 #include <string.h>  // for memchr
-#include <stdlib.h>  // for getenv
+#include <stdlib.h>  // for strtol etc
 #include "base/basictypes.h"
+#include "base/getenv.h"
 
 #define DECLARE_VARIABLE(type, name)                                           \
   namespace FLAG__namespace_do_not_use_directly_use_DECLARE_##type##_instead { \
@@ -141,20 +142,26 @@ inline double StringToDouble(const char* value, double def) {
   }
   return strtod(value, nullptr);
 }
+
+// Evaluates GetEnv exactly once (it may return a static buffer).
+inline const char* EnvStringOr(const char* envname, const char* dflt) {
+  const char* v = tcmalloc::GetEnv(envname);
+  return v ? v : dflt;
+}
 }  // namespace commandlineflags
 }  // namespace tcmalloc
 
 // These macros (could be functions, but I don't want to bother with a .cc
 // file), make it easier to initialize flags from the environment.
 
-#define EnvToString(envname, dflt) (!getenv(envname) ? (dflt) : getenv(envname))
+#define EnvToString(envname, dflt) tcmalloc::commandlineflags::EnvStringOr(envname, dflt)
 
-#define EnvToBool(envname, dflt) tcmalloc::commandlineflags::StringToBool(getenv(envname), dflt)
+#define EnvToBool(envname, dflt) tcmalloc::commandlineflags::StringToBool(tcmalloc::GetEnv(envname), dflt)
 
-#define EnvToInt(envname, dflt) tcmalloc::commandlineflags::StringToInt(getenv(envname), dflt)
+#define EnvToInt(envname, dflt) tcmalloc::commandlineflags::StringToInt(tcmalloc::GetEnv(envname), dflt)
 
-#define EnvToInt64(envname, dflt) tcmalloc::commandlineflags::StringToLongLong(getenv(envname), dflt)
+#define EnvToInt64(envname, dflt) tcmalloc::commandlineflags::StringToLongLong(tcmalloc::GetEnv(envname), dflt)
 
-#define EnvToDouble(envname, dflt) tcmalloc::commandlineflags::StringToDouble(getenv(envname), dflt)
+#define EnvToDouble(envname, dflt) tcmalloc::commandlineflags::StringToDouble(tcmalloc::GetEnv(envname), dflt)
 
 #endif  // BASE_COMMANDLINEFLAGS_H_

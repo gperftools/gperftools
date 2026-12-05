@@ -121,6 +121,28 @@ For a full list of variables, see the documentation pages:
    docs/cpuprofile.adoc
    docs/heapprofile.adoc
 
+Secure execution and overriding the environment
+-----------------------------------------------
+All of the above variables are read via a single internal "getenv"
+module (src/base/getenv.h). In "secure execution" mode (setuid/setgid
+programs; AT_SECURE on Linux, issetugid() on BSDs and macOS) gperftools
+ignores its environment variables entirely.
+
+On platforms with weak symbols support (ELF systems; not Windows or
+macOS) the main program can fully control what gperftools "sees" by
+defining:
+
+  extern "C" char* tcmalloc_getenv_override(const char* name);
+
+When present, it is called for every lookup instead of consulting the
+process environment, and it returns nullptr for "not set". It is also
+consulted in secure execution mode, so setuid programs can use it to
+deliberately configure gperftools. It may be called very early
+(before main(), inside malloc), so it must not allocate or call
+malloc. Returned strings must stay valid for the process lifetime.
+If using shared libtcmalloc/libprofiler, the executable must export
+the symbol (e.g. link with -rdynamic).
+
 See also TCMALLOC_STACKTRACE_METHOD_VERBOSE and
 TCMALLOC_STACKTRACE_METHOD environment variables briefly documented in
 our INSTALL file and on our wiki page at:

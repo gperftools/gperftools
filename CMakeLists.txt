@@ -462,6 +462,7 @@ add_library(common
   src/base/logging.cc
   src/base/generic_writer.cc
   src/base/sysinfo.cc
+  src/base/getenv.cc
   src/base/proc_maps_iterator.cc
   src/base/dynamic_annotations.cc
   src/base/spinlock.cc
@@ -934,6 +935,7 @@ if(GPERFTOOLS_BUILD_HEAP_PROFILER)
       src/base/spinlock.cc
       src/base/spinlock_internal.cc
       src/base/sysinfo.cc
+      src/base/getenv.cc
       src/base/logging.cc)
     target_link_libraries(sampler_test gtest)
     add_test(sampler_test sampler_test)

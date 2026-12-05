@@ -42,13 +42,6 @@
 
 #include "base/basictypes.h"
 
-// This getenv function is safe to call before the C runtime is
-// initialized.  On Windows, it utilizes GetEnvironmentVariableW()
-// (and the we handle some trivial naive utf16-to-ascii
-// conversion). On rest platforms it actually just uses getenv which
-// appears to be safe to use from malloc-related contexts.
-const char* GetenvBeforeMain(const char* name);
-
 // This takes as an argument an environment-variable name (like
 // CPUPROFILE) whose value is supposed to be a file-path, and sets
 // path to that path, and returns true.  Non-trivial for surprising

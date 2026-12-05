@@ -55,6 +55,7 @@
 #include <sys/syscall.h>
 #endif
 
+#include "base/getenv.h"
 #include "base/googleinit.h"
 #include "base/logging.h"
 #include "base/spinlock.h"
@@ -308,12 +309,12 @@ ProfileHandler::ProfileHandler()
     : timer_running_(false), interrupts_(0), callback_count_(0), allowed_(true), per_thread_timer_enabled_(false) {
   SpinLockHolder cl(&control_lock_);
 
-  timer_type_ = (getenv("CPUPROFILE_REALTIME") ? ITIMER_REAL : ITIMER_PROF);
+  timer_type_ = (tcmalloc::GetEnv("CPUPROFILE_REALTIME") ? ITIMER_REAL : ITIMER_PROF);
   signal_number_ = (timer_type_ == ITIMER_PROF ? SIGPROF : SIGALRM);
 
   // Get frequency of interrupts (if specified)
   char junk;
-  const char* fr = getenv("CPUPROFILE_FREQUENCY");
+  const char* fr = tcmalloc::GetEnv("CPUPROFILE_FREQUENCY");
   if (fr != nullptr && (sscanf(fr, "%u%c", &frequency_, &junk) == 1) && (frequency_ > 0)) {
     // Limit to kMaxFrequency
     frequency_ = (frequency_ > kMaxFrequency) ? kMaxFrequency : frequency_;
@@ -328,8 +329,8 @@ ProfileHandler::ProfileHandler()
 #if HAVE_LINUX_SIGEV_THREAD_ID
   // Do this early because we might be overriding signal number.
 
-  const char* per_thread = getenv("CPUPROFILE_PER_THREAD_TIMERS");
-  const char* signal_number = getenv("CPUPROFILE_TIMER_SIGNAL");
+  const char* per_thread = tcmalloc::GetEnv("CPUPROFILE_PER_THREAD_TIMERS");
+  const char* signal_number = tcmalloc::GetEnv("CPUPROFILE_TIMER_SIGNAL");
 
   if (per_thread || signal_number) {
     if (timer_create) {

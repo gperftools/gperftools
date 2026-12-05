@@ -45,7 +45,7 @@
 #include "system-alloc.h"
 #include "base/spinlock.h"
 #include "base/commandlineflags.h"
-#include "getenv_safe.h"  // TCMallocGetenvSafe
+#include "base/getenv.h"
 
 namespace tcmalloc {
 
@@ -60,7 +60,7 @@ static constexpr int32_t kDefaultTransferNumObjecs = 32;
 // initialization after a malloc/new call.
 static inline void InitTCMallocTransferNumObjects() {
   if (FLAGS_tcmalloc_transfer_num_objects == 0) {
-    const char* envval = TCMallocGetenvSafe("TCMALLOC_TRANSFER_NUM_OBJ");
+    const char* envval = tcmalloc::GetEnv("TCMALLOC_TRANSFER_NUM_OBJ");
     FLAGS_tcmalloc_transfer_num_objects = !envval ? kDefaultTransferNumObjecs : strtol(envval, nullptr, 10);
   }
 }
@@ -130,7 +130,7 @@ void SizeMap::Init() {
 
 #if !defined(TCMALLOC_COWARD_EFFECTIVE_PAGE_SIZE)
   size_t native_page_size =
-      tcmalloc::commandlineflags::StringToLongLong(TCMallocGetenvSafe("TCMALLOC_OVERRIDE_PAGESIZE"), getpagesize());
+      tcmalloc::commandlineflags::StringToLongLong(tcmalloc::GetEnv("TCMALLOC_OVERRIDE_PAGESIZE"), getpagesize());
 #else
   size_t native_page_size = kPageSize;
 #endif

@@ -102,7 +102,7 @@
 #include <errno.h>  // for ENOMEM, EINVAL, errno
 #include <stdint.h>
 #include <stddef.h>  // for size_t
-#include <stdlib.h>  // for getenv
+#include <stdlib.h>
 #include <string.h>  // for strcmp, memset, strlen, etc
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>  // for getpagesize, write, etc
@@ -118,6 +118,7 @@
 #include "base/basictypes.h"           // for int64
 #include "base/commandlineflags.h"     // for RegisterFlagValidator, etc
 #include "base/dynamic_annotations.h"  // for RunningOnValgrind
+#include "base/getenv.h"
 #include "base/spinlock.h"             // for SpinLockHolder
 #include "central_freelist.h"
 #include "common.h"               // for StackTrace, kPageShift, etc
@@ -1233,7 +1234,7 @@ TCMallocGuard::~TCMallocGuard() {
     const char* env = nullptr;
     if (!RunningOnValgrind()) {
       // Valgrind uses it's own malloc so we cannot do MALLOCSTATS
-      env = getenv("MALLOCSTATS");
+      env = tcmalloc::GetEnv("MALLOCSTATS");
     }
     if (env != nullptr) {
       int level = atoi(env);
@@ -1418,7 +1419,7 @@ static bool should_report_large(Length num_pages) {
 
   if (threshold == 0) {
     int64_t value = tcmalloc::commandlineflags::StringToLongLong(
-        TCMallocGetenvSafe("TCMALLOC_LARGE_ALLOC_REPORT_THRESHOLD"), kDefaultLargeAllocReportThreshold);
+        tcmalloc::GetEnv("TCMALLOC_LARGE_ALLOC_REPORT_THRESHOLD"), kDefaultLargeAllocReportThreshold);
     if (value < 0) {
       // Negative limit means disable reporting
       value = std::numeric_limits<size_t>::max();

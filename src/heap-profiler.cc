@@ -53,6 +53,7 @@
 
 #include <gperftools/heap-profiler.h>
 
+#include "base/getenv.h"
 #include "base/logging.h"
 #include "base/googleinit.h"
 #include "base/commandlineflags.h"
@@ -393,16 +394,8 @@ static void HeapProfilerInit() {
   if (!GetUniquePathFromEnv("HEAPPROFILE", fname)) {
     return;
   }
-  // We do a uid check so we don't write out files in a setuid executable.
-#ifdef HAVE_GETEUID
-  if (getuid() != geteuid()) {
-    RAW_LOG(WARNING, ("HeapProfiler: ignoring HEAPPROFILE because "
-                      "program seems to be setuid\n"));
-    return;
-  }
-#endif
 
-  char* signal_number_str = getenv("HEAPPROFILESIGNAL");
+  const char* signal_number_str = tcmalloc::GetEnv("HEAPPROFILESIGNAL");
   if (signal_number_str != nullptr) {
     long int signal_number = strtol(signal_number_str, nullptr, 10);
     intptr_t old_signal_handler = reinterpret_cast<intptr_t>(signal(signal_number, HeapProfilerDumpSignal));

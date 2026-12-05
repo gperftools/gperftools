@@ -42,7 +42,7 @@
 #endif
 
 #include "common.h"
-#include "getenv_safe.h"  // TCMallocGetenvSafe
+#include "base/getenv.h"
 
 #include "thread_cache.h"
 #include "thread_cache_ptr.h"
@@ -79,7 +79,7 @@ void Static::InitStaticVars() {
 #endif
 
   bool aggressive_decommit = tcmalloc::commandlineflags::StringToBool(
-      TCMallocGetenvSafe("TCMALLOC_AGGRESSIVE_DECOMMIT"), kDefaultAggressiveDecommit);
+      tcmalloc::GetEnv("TCMALLOC_AGGRESSIVE_DECOMMIT"), kDefaultAggressiveDecommit);
 
   pageheap()->SetAggressiveDecommit(aggressive_decommit);
 

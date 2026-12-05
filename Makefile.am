@@ -109,6 +109,7 @@ noinst_LTLIBRARIES += libcommon.la
 libcommon_la_SOURCES = src/base/logging.cc \
                        src/base/generic_writer.cc \
                        src/base/sysinfo.cc \
+                       src/base/getenv.cc \
                        src/base/proc_maps_iterator.cc \
                        src/base/dynamic_annotations.cc \
                        src/base/spinlock.cc \

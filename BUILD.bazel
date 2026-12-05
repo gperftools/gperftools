@@ -122,6 +122,7 @@ cc_library(
     srcs = [
         "src/base/dynamic_annotations.cc",
         "src/base/generic_writer.cc",
+        "src/base/getenv.cc",
         "src/base/logging.cc",
         "src/base/proc_maps_iterator.cc",
         "src/base/spinlock.cc",

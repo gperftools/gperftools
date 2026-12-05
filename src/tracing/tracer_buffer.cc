@@ -47,6 +47,7 @@
 
 #include <new>
 
+#include "base/getenv.h"
 #include "base/spinlock.h"
 #include "base/sysinfo.h"
 #include "internal_logging.h"
@@ -318,7 +319,7 @@ Writer* OpenTraceOutput() {
   Writer* direct_writer = new DirectWriter(fd);
 
 #if USE_LZ4
-  if (getenv("TCMALLOC_TRACE_UNCOMPRESSED")) {
+  if (tcmalloc::GetEnv("TCMALLOC_TRACE_UNCOMPRESSED")) {
     return direct_writer;
   }
   return new LZ4Compressor(direct_writer);

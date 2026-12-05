@@ -98,7 +98,7 @@
 #include <vector>
 #include <base/logging.h>
 #include "base/spinlock.h"
-#include "getenv_safe.h"  // for TCMallocGetenvSafe
+#include "base/getenv.h"
 #include "gperftools/malloc_hook.h"
 #include "malloc_hook-inl.h"
 #include "preamble_patcher.h"
@@ -1121,7 +1121,7 @@ BOOL WINAPI WindowsInfo::Perftools_FreeLibrary(HMODULE hLibModule) {
 // ---------------------------------------------------------------------
 
 void PatchWindowsFunctions() {
-  const char* disable_env = TCMallocGetenvSafe("TCMALLOC_DISABLE_REPLACEMENT");
+  const char* disable_env = tcmalloc::GetEnv("TCMALLOC_DISABLE_REPLACEMENT");
   const bool should_skip = disable_env && disable_env[0] == '1' && disable_env[1] == '\0';
 
   if (!should_skip) {

@@ -35,13 +35,14 @@
 
 #include "base/commandlineflags.h"
 #include "base/environ.h"
+#include "base/getenv.h"
 #include "base/logging.h"
 #include "base/memmap.h"
 #include "base/sysinfo.h"
 
 #include <tuple>
 
-#include <stdlib.h>  // for getenv()
+#include <stdlib.h>
 #include <stdio.h>   // for snprintf(), sscanf()
 #include <string.h>  // for memmove(), memchr(), etc.
 #include <fcntl.h>   // for open()
@@ -59,78 +60,9 @@
 #endif
 
 // ----------------------------------------------------------------------
-// GetenvBeforeMain()
 // GetUniquePathFromEnv()
 //    Some non-trivial getenv-related functions.
 // ----------------------------------------------------------------------
-
-// NOTE, we used to have very special code for accessing environment
-// (potentially) early, but in practice it is safe to access even very
-// early (with notable exception of windows, as usual).
-#ifndef PLATFORM_WINDOWS
-const char* GetenvBeforeMain(const char* name) { return getenv(name); }
-#else  // PLATFORM_WINDOWS
-
-// One windows we could use C runtime environment access or more
-// "direct" GetEnvironmentVariable. But, notably, their "ASCII"
-// variant does memory allocation. So we resort to using "wide"/utf16
-// environment access. And we assume all our variables will be
-// ascii-valued (both variable names and values). In future if/when we
-// deal with filesystem paths we may have to do utf8 (here and FS
-// access codes), but not today.
-//
-// We also use static (so thread-hostile) buffer since users of this
-// function assume static storage. This implies subsequent calls to
-// this function "break" values returned from previous calls. We're
-// fine with that too.
-const char* GetenvBeforeMain(const char* name) {
-  const int namelen = strlen(name);
-
-  static constexpr int kBufSize = 1024;
-  // This is the buffer we'll return from here. So it is static. See
-  // above.
-  static char envvar_buf[kBufSize];
-
-  // First, we convert variable name to windows 'wide' chars.
-  static constexpr int kNameBufSize = 256;
-  WCHAR wname[kNameBufSize];
-
-  if (namelen >= 256) {
-    return nullptr;
-  }
-
-  for (int i = 0; i <= namelen; i++) {
-    wname[i] = static_cast<uint8_t>(name[i]);
-  }
-
-  // Then we call environment variable access routine.
-  WCHAR wide_envvar_buf[kBufSize];  // enough to hold any envvar we care about
-  size_t used_buf;
-
-  if (!(used_buf = GetEnvironmentVariableW(wname, wide_envvar_buf, kBufSize))) {
-    return nullptr;
-  }
-  used_buf++;  // include terminating \0 character.
-
-  // Then we convert variable value, if any, to 7-bit ascii.
-  for (size_t i = 0; i < used_buf; i++) {
-    auto wch = wide_envvar_buf[i];
-    if ((wch >> 7)) {
-      // If we see any non-ascii char, we silently assume no env
-      // variable exists.
-      return nullptr;
-    }
-    envvar_buf[i] = wch;
-  }
-
-  return envvar_buf;
-}
-
-#endif  // !PLATFORM_WINDOWS
-
-extern "C" {
-const char* TCMallocGetenvSafe(const char* name) { return GetenvBeforeMain(name); }
-}
 
 // HPC environment auto-detection
 // For HPC applications (MPI, OpenSHMEM, etc), it is typical for multiple
@@ -154,7 +86,7 @@ static std::tuple<bool, const char*, const char*> QueryHPCEnvironment() {
   };
 
   // Check for the PMIx environment
-  const char* envval = getenv("PMIX_RANK");
+  const char* envval = tcmalloc::GetEnv("PMIX_RANK");
   if (envval != nullptr && *envval != 0) {
     // PMIx exposes the rank that is convenient for process identification
     // Don't append pid, since we have rank to differentiate.
@@ -162,10 +94,10 @@ static std::tuple<bool, const char*, const char*> QueryHPCEnvironment() {
   }
 
   // Check for the Slurm environment
-  envval = getenv("SLURM_JOB_ID");
+  envval = tcmalloc::GetEnv("SLURM_JOB_ID");
   if (envval != nullptr && *envval != 0) {
     // Slurm environment detected
-    const char* procid = getenv("SLURM_PROCID");
+    const char* procid = tcmalloc::GetEnv("SLURM_PROCID");
     if (procid != nullptr && *procid != 0) {
       // Use Slurm process ID to differentiate
       return mk(false, ".slurmid-", procid);
@@ -175,13 +107,13 @@ static std::tuple<bool, const char*, const char*> QueryHPCEnvironment() {
   }
 
   // Check for Open MPI environment
-  envval = getenv("OMPI_HOME");
+  envval = tcmalloc::GetEnv("OMPI_HOME");
   if (envval != nullptr && *envval != 0) {
     return mk(true, "", "");
   }
 
   // Check for Hydra process manager (MPICH)
-  envval = getenv("PMI_RANK");
+  envval = tcmalloc::GetEnv("PMI_RANK");
   if (envval != nullptr && *envval != 0) {
     return mk(false, ".rank-", envval);
   }
@@ -220,7 +152,7 @@ int GetPID() {
 //
 // We put CPUPROFILE_USE_PID=1 marker for the children.
 bool GetUniquePathFromEnv(const char* env_name, char* path) {
-  char* envval = getenv(env_name);
+  const char* envval = tcmalloc::GetEnv(env_name);
 
   if (envval == nullptr || *envval == '\0') {
     return false;

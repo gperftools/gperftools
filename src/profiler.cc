@@ -57,6 +57,7 @@ typedef int ucontext_t;  // just to quiet the compiler, mostly
 #include <sys/time.h>
 #include <gperftools/profiler.h>
 #include <gperftools/stacktrace.h>
+#include "base/getenv.h"
 #include "base/logging.h"
 #include "base/spinlock.h"
 #include "base/sysinfo.h" /* for GetUniquePathFromEnv, etc */
@@ -160,18 +161,11 @@ CpuProfiler CpuProfiler::instance_;
 
 // Initialize profiling: activated if getenv("CPUPROFILE") exists.
 CpuProfiler::CpuProfiler() : prof_handler_token_(nullptr) {
-  if (getenv("CPUPROFILE") == nullptr) {
+  if (tcmalloc::GetEnv("CPUPROFILE") == nullptr) {
     return;
   }
 
-  // We don't enable profiling if setuid -- it's a security risk
-#ifdef HAVE_GETEUID
-  if (getuid() != geteuid()) {
-    return;
-  }
-#endif
-
-  char* signal_number_str = getenv("CPUPROFILESIGNAL");
+  const char* signal_number_str = tcmalloc::GetEnv("CPUPROFILESIGNAL");
   if (signal_number_str != nullptr) {
     long int signal_number = strtol(signal_number_str, nullptr, 10);
     if (signal_number >= 1 && signal_number <= 64) {

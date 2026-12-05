@@ -41,7 +41,7 @@
 
 #include "base/spinlock.h"  // for SpinLockHolder
 #include "central_freelist.h"
-#include "getenv_safe.h"  // for TCMallocGetenvSafe
+#include "base/getenv.h"
 #include "tcmalloc_internal.h"
 
 // Note: this is initialized manually in InitModule to ensure that
@@ -282,7 +282,7 @@ void ThreadCache::InitModule() {
       return;
     }
     SpinLockHolder ph(Static::pageheap_lock());
-    const char* tcb = TCMallocGetenvSafe("TCMALLOC_MAX_TOTAL_THREAD_CACHE_BYTES");
+    const char* tcb = tcmalloc::GetEnv("TCMALLOC_MAX_TOTAL_THREAD_CACHE_BYTES");
     if (tcb) {
       set_overall_thread_cache_size(strtoll(tcb, nullptr, 10));
     }

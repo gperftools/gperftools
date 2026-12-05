@@ -39,6 +39,7 @@
 #include <math.h>
 
 #include "base/commandlineflags.h"
+#include "base/getenv.h"
 #include "base/spinlock.h"
 #include "base/sysinfo.h"
 
@@ -69,7 +70,7 @@ void Sampler::Init(uint64_t seed) {
 #ifndef NO_TCMALLOC_SAMPLES
   static TrivialOnce setup_parameter;
   setup_parameter.RunOnce([]() {
-    const char* val = GetenvBeforeMain("TCMALLOC_SAMPLE_PARAMETER");
+    const char* val = tcmalloc::GetEnv("TCMALLOC_SAMPLE_PARAMETER");
     FLAGS_tcmalloc_sample_parameter = tcmalloc::commandlineflags::StringToLongLong(val, 0);
   });
 #endif

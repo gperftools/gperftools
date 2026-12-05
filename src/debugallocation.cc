@@ -71,6 +71,7 @@
 #include "base/basictypes.h"
 #include "base/commandlineflags.h"
 #include "base/dynamic_annotations.h"
+#include "base/getenv.h"
 #include "base/googleinit.h"
 #include "base/logging.h"
 #include "base/spinlock.h"
@@ -956,7 +957,7 @@ static void TracePrintf(int fd, const char* fmt, ...) {
 static int TraceFd() {
   static int trace_fd = -1;
   if (trace_fd == -1) {  // Open the trace file on the first call
-    const char* val = getenv("TCMALLOC_TRACE_FILE");
+    const char* val = tcmalloc::GetEnv("TCMALLOC_TRACE_FILE");
     bool fallback_to_stderr = false;
     if (!val) {
       val = "/tmp/google.alloc";
