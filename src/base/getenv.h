@@ -40,27 +40,31 @@
 //
 // Overriding what gperftools sees
 // -------------------------------
-// On platforms with weak symbols support (ELF-based systems; i.e. not
-// Windows and not macOS) the main program may define
+// On ELF-based systems and macOS (i.e. not Windows) the main program
+// may define
 //
-//   extern "C" char* tcmalloc_getenv_override(const char* name);
+//   extern "C" __attribute__((visibility("default"), used))
+//   char* tcmalloc_getenv_override(const char* name) { ... }
 //
-// If this function is present, gperftools calls it for every
-// environment variable lookup and uses its result instead of the
-// real process environment (nullptr means "variable is not set").
-// This fully overrides what gperftools "sees". It also bypasses the
-// secure-execution check described below, so setuid programs can use
-// it to deliberately configure gperftools.
+// Both attributes matter. Without default visibility, the definition
+// is hidden from shared libtcmalloc/libprofiler whenever the program
+// is compiled with -fvisibility=hidden (as gperftools' own tests
+// are). Without "used", macOS' -dead_strip silently drops it. In
+// either case gperftools just doesn't see the override.
+//
+// gperftools has a weak default definition of this function, which
+// the program's definition replaces. When replaced, gperftools calls
+// it for every environment variable lookup and uses its result
+// instead of the real process environment (nullptr means "variable
+// is not set"). This fully overrides what gperftools "sees". It also
+// bypasses the secure-execution check described below, so setuid
+// programs can use it to deliberately configure gperftools.
 //
 // Returned strings must stay valid for the rest of the process
 // lifetime. The function may be called very early (e.g. before
 // main() and from inside malloc), so it must not allocate memory,
 // take locks that malloc might hold, or otherwise call back into
 // malloc.
-//
-// When linking against shared libtcmalloc/libprofiler, the main
-// program has to export this symbol (e.g. -rdynamic) for it to be
-// found.
 //
 // Secure execution
 // ----------------

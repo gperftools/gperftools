@@ -54,14 +54,6 @@
 
 #endif  // !PLATFORM_WINDOWS
 
-#if defined(__ELF__) && defined(__GNUC__)
-#define TCMALLOC_HAVE_GETENV_OVERRIDE 1
-extern "C" {
-// See getenv.h
-__attribute__((weak)) char* tcmalloc_getenv_override(const char* name);
-}
-#endif
-
 namespace tcmalloc {
 
 #ifndef PLATFORM_WINDOWS
@@ -80,22 +72,38 @@ bool CanUseEnv() {
 #endif
 }
 
-}  // namespace
-
 // NOTE, we used to have very special code for accessing environment
 // (potentially) early, but in practice it is safe to access even very
 // early (with notable exception of windows, as usual).
-const char* GetEnv(const char* name) {
-#ifdef TCMALLOC_HAVE_GETENV_OVERRIDE
-  if (tcmalloc_getenv_override != nullptr) {
-    return tcmalloc_getenv_override(name);
-  }
-#endif
+char* DoGetEnv(const char* name) {
   if (!CanUseEnv()) {
     return nullptr;
   }
   return getenv(name);
 }
+
+}  // namespace
+
+#if (defined(__ELF__) || defined(__APPLE__)) && defined(__GNUC__)
+
+extern "C" {
+// See getenv.h. This is the default (weak) definition.
+__attribute__((weak, visibility("default"))) char* tcmalloc_getenv_override(const char* name) {
+  return DoGetEnv(name);
+}
+}
+
+const char* GetEnv(const char* name) {
+  return tcmalloc_getenv_override(name);
+}
+
+#else // Not ELF and not OSX
+
+const char* GetEnv(const char* name) {
+  return DoGetEnv(name);
+}
+
+#endif
 
 #else  // PLATFORM_WINDOWS
 
