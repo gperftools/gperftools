@@ -79,6 +79,11 @@ ATTRIBUTE_VISIBILITY_HIDDEN void SetupMallocExtension();
 // one set up by SetupMallocExtension).
 ATTRIBUTE_VISIBILITY_HIDDEN void SetupDebugMalloc();
 
+// Implemented in debugallocation.cc. Called once after
+// SetupDebugMalloc, but without locks held, since it may malloc. If
+// debug allocation is active, it registers its atexit handler.
+ATTRIBUTE_VISIBILITY_HIDDEN void SetupDebugMallocLate();
+
 class MallocExtension;
 
 namespace tcmalloc {

@@ -310,6 +310,9 @@ void ThreadCache::InitModule() {
   // We do "late" part of initialization without holding lock since
   // there is chance it'll recurse into malloc
   Static::InitLateMaybeRecursive();
+#ifdef TCMALLOC_WITH_DEBUGALLOC
+  SetupDebugMallocLate();
+#endif
 
 #ifndef NDEBUG
   // pthread_atfork above may malloc sometimes. Lets ensure we test

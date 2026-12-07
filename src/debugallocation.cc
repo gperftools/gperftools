@@ -50,6 +50,7 @@
 #endif
 #include <stdarg.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #ifdef HAVE_MMAP
 #include <sys/mman.h>
@@ -72,7 +73,6 @@
 #include "base/commandlineflags.h"
 #include "base/dynamic_annotations.h"
 #include "base/getenv.h"
-#include "base/googleinit.h"
 #include "base/logging.h"
 #include "base/spinlock.h"
 #include "base/static_storage.h"
@@ -114,34 +114,53 @@ using tcmalloc::ThreadCachePtr;
 
 // ========================================================================= //
 
-DEFINE_bool(malloctrace, EnvToBool("TCMALLOC_TRACE", false),
-            "Enables memory (de)allocation tracing to /tmp/google.alloc.");
-#ifdef HAVE_MMAP
-DEFINE_bool(malloc_page_fence, EnvToBool("TCMALLOC_PAGE_FENCE", false),
-            "Enables putting of memory allocations at page boundaries "
-            "with a guard page following the allocation (to catch buffer "
-            "overruns right when they happen).");
-DEFINE_bool(malloc_page_fence_never_reclaim, EnvToBool("TCMALLOC_PAGE_FENCE_NEVER_RECLAIM", false),
-            "Enables making the virtual address space inaccessible "
-            "upon a deallocation instead of returning it and reusing later.");
-DEFINE_bool(malloc_page_fence_readable, EnvToBool("TCMALLOC_PAGE_FENCE_READABLE", false),
-            "Permits reads to the page fence.");
-#else
-DEFINE_bool(malloc_page_fence, false, "Not usable (requires mmap)");
-DEFINE_bool(malloc_page_fence_never_reclaim, false, "Not usable (required mmap)");
-#endif
-DEFINE_bool(malloc_reclaim_memory, EnvToBool("TCMALLOC_RECLAIM_MEMORY", true),
-            "If set to false, we never return memory to malloc "
-            "when an object is deallocated. This ensures that all "
-            "heap object addresses are unique.");
-DEFINE_int32(max_free_queue_size, EnvToInt("TCMALLOC_MAX_FREE_QUEUE_SIZE", 10 * 1024 * 1024),
-             "If greater than 0, keep freed blocks in a queue instead of "
-             "releasing them to the allocator immediately.  Release them when "
-             "the total size of all blocks in the queue would otherwise exceed "
-             "this limit.");
+// Debug allocator settings. They're read from the environment by
+// ReadDebugAllocFlags (below) when (and only if) the debug allocator
+// gets set up (see SetupDebugMalloc). Note, we deliberately avoid
+// DEFINE_xxx flags and other static initializers here. Debug
+// allocator is set up during very first malloc call, which commonly
+// happens before static initializers of this file run. And we don't
+// want to cost anything when debug allocator is linked in but not
+// active.
 
-DEFINE_bool(symbolize_stacktrace, EnvToBool("TCMALLOC_SYMBOLIZE_STACKTRACE", true),
-            "Symbolize the stack trace when provided (on some error exits)");
+// TCMALLOC_TRACE: enables memory (de)allocation tracing to
+// /tmp/google.alloc (or TCMALLOC_TRACE_FILE).
+static bool FLAGS_malloctrace;
+// TCMALLOC_PAGE_FENCE: enables putting of memory allocations at page
+// boundaries with a guard page following the allocation (to catch
+// buffer overruns right when they happen). Requires mmap.
+static bool FLAGS_malloc_page_fence;
+// TCMALLOC_PAGE_FENCE_NEVER_RECLAIM: enables making the virtual
+// address space inaccessible upon a deallocation instead of returning
+// it and reusing later. Requires mmap.
+static bool FLAGS_malloc_page_fence_never_reclaim;
+// TCMALLOC_PAGE_FENCE_READABLE: permits reads to the page
+// fence. Requires mmap.
+static bool FLAGS_malloc_page_fence_readable;
+// TCMALLOC_RECLAIM_MEMORY: if set to false, we never return memory to
+// malloc when an object is deallocated. This ensures that all heap
+// object addresses are unique.
+static bool FLAGS_malloc_reclaim_memory = true;
+// TCMALLOC_MAX_FREE_QUEUE_SIZE: if greater than 0, keep freed blocks
+// in a queue instead of releasing them to the allocator
+// immediately. Release them when the total size of all blocks in the
+// queue would otherwise exceed this limit.
+static int32_t FLAGS_max_free_queue_size = 10 * 1024 * 1024;
+// TCMALLOC_SYMBOLIZE_STACKTRACE: symbolize the stack trace when
+// provided (on some error exits).
+static bool FLAGS_symbolize_stacktrace = true;
+
+static void ReadDebugAllocFlags() {
+  FLAGS_malloctrace = EnvToBool("TCMALLOC_TRACE", false);
+#ifdef HAVE_MMAP
+  FLAGS_malloc_page_fence = EnvToBool("TCMALLOC_PAGE_FENCE", false);
+  FLAGS_malloc_page_fence_never_reclaim = EnvToBool("TCMALLOC_PAGE_FENCE_NEVER_RECLAIM", false);
+  FLAGS_malloc_page_fence_readable = EnvToBool("TCMALLOC_PAGE_FENCE_READABLE", false);
+#endif
+  FLAGS_malloc_reclaim_memory = EnvToBool("TCMALLOC_RECLAIM_MEMORY", true);
+  FLAGS_max_free_queue_size = EnvToInt("TCMALLOC_MAX_FREE_QUEUE_SIZE", 10 * 1024 * 1024);
+  FLAGS_symbolize_stacktrace = EnvToBool("TCMALLOC_SYMBOLIZE_STACKTRACE", true);
+}
 
 // ========================================================================= //
 
@@ -1245,15 +1264,27 @@ static tcmalloc::StaticStorage<DebugMallocImplementation> debug_malloc_impl_stor
 
 void SetupDebugMalloc() {
   // Note: this runs under threads_lock and pageheap_lock, so we must
-  // not malloc here.
+  // not malloc here. Reading environment is fine.
+  ReadDebugAllocFlags();
   debug_next = tcmalloc::InstallOverlay(&tcmalloc::debug_overlay);
   tcmalloc::ReplaceMallocExtension(debug_malloc_impl_storage.Construct());
 }
 
-REGISTER_MODULE_DESTRUCTOR(debugallocation, {
+// When the program exits, check all blocks still in the free queue
+// for corruption.
+static void DebugAllocAtExit() {
   if (!RunningOnValgrind()) {
-    // When the program exits, check all blocks still in the free
-    // queue for corruption.
     DanglingWriteChecker();
   }
-});
+}
+
+void SetupDebugMallocLate() {
+  if (debug_next == nullptr) {
+    return;  // Debug allocator is not active.
+  }
+  // Note, we register this handler here rather than via some static
+  // object's destructor (e.g. REGISTER_MODULE_DESTRUCTOR), since the
+  // latter needs a static initializer. And we cannot do it in
+  // SetupDebugMalloc, since atexit may malloc.
+  atexit(DebugAllocAtExit);
+}
