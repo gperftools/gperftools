@@ -92,8 +92,18 @@
 // The debug allocator is an overlay (see
 // alloc_overlays.h). It sits on top of base tcmalloc and gets all of
 // its memory from the next overlay down. When built into a library
-// (with TCMALLOC_WITH_DEBUGALLOC), ThreadCache::InitModule installs it
-// via SetupDebugMalloc.
+// (with TCMALLOC_WITH_DEBUGALLOC), ThreadCache::InitModule calls
+// SetupDebugMalloc, which installs it:
+//
+// * Always, by default. That is how *_debug libraries are built
+//   (autotools and cmake).
+//
+// * Only when TCMALLOC_DEBUGALLOC environment variable is true, if
+//   built with TCMALLOC_DEBUGALLOC_FROM_ENV. That is how bazel builds
+//   regular tcmalloc libraries.
+//
+// When not active, it does nothing at all (not even reading its
+// other environment variables).
 
 using tcmalloc::TestingPortal;
 using tcmalloc::TestingPortalImpl;
@@ -1265,6 +1275,11 @@ static tcmalloc::StaticStorage<DebugMallocImplementation> debug_malloc_impl_stor
 void SetupDebugMalloc() {
   // Note: this runs under threads_lock and pageheap_lock, so we must
   // not malloc here. Reading environment is fine.
+#ifdef TCMALLOC_DEBUGALLOC_FROM_ENV
+  if (!EnvToBool("TCMALLOC_DEBUGALLOC", false)) {
+    return;
+  }
+#endif
   ReadDebugAllocFlags();
   debug_next = tcmalloc::InstallOverlay(&tcmalloc::debug_overlay);
   tcmalloc::ReplaceMallocExtension(debug_malloc_impl_storage.Construct());

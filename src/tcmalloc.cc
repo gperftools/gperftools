@@ -594,6 +594,14 @@ bool TestingPortalImpl::IsDebuggingMalloc() {
   return false;
 }
 
+bool TestingPortalImpl::HaveBacktraces() {
+#ifdef NO_TCMALLOC_SAMPLES
+  return false;
+#else
+  return true;
+#endif
+}
+
 bool TestingPortalImpl::IsOverlayed() {
   return (active_overlay != nullptr);
 }

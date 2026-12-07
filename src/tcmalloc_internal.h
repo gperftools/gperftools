@@ -76,7 +76,9 @@ ATTRIBUTE_VISIBILITY_HIDDEN void SetupMallocExtension();
 
 // Implemented in debugallocation.cc. Installs the debug allocation
 // overlay and sets up debug MallocExtension instance (replacing the
-// one set up by SetupMallocExtension).
+// one set up by SetupMallocExtension). With
+// TCMALLOC_DEBUGALLOC_FROM_ENV, it does so only if TCMALLOC_DEBUGALLOC
+// environment variable is true.
 ATTRIBUTE_VISIBILITY_HIDDEN void SetupDebugMalloc();
 
 // Implemented in debugallocation.cc. Called once after

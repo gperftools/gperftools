@@ -72,6 +72,9 @@ class ATTRIBUTE_VISIBILITY_HIDDEN TestingPortal {
   virtual bool HaveSystemRelease() = 0;
   virtual bool IsDebuggingMalloc() = 0;
   virtual bool IsOverlayed() = 0;
+  // True if this malloc captures stack traces (false for minimal
+  // configuration built with NO_TCMALLOC_SAMPLES).
+  virtual bool HaveBacktraces() = 0;
   virtual size_t GetMinSpanSize() = 0;
   virtual size_t GetMinAlign() = 0;
   virtual size_t GetMaxSize() = 0;

@@ -65,6 +65,7 @@ class ATTRIBUTE_VISIBILITY_HIDDEN TestingPortalImpl : public TestingPortal {
 
   bool HasEmergencyMalloc() override;
   bool IsOverlayed() override;
+  bool HaveBacktraces() override;
 
   bool IsEmergencyPtr(void* ptr) override;
 

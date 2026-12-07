@@ -204,6 +204,9 @@ void StackTraceMarker(int* x) {
 }  // namespace FooBar
 
 TEST(DebugAllocationTest, StackTraceWithDanglingWriteAtExitTest) {
+  if (!TestingPortal::Get()->HaveBacktraces()) {
+    GTEST_SKIP() << "malloc doesn't capture backtraces in this configuration";
+  }
   int* x = noopt(new int);
   FooBar::StackTraceMarker(x);
   int old_x_value = *x;
