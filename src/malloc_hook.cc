@@ -236,9 +236,6 @@ void InvokeDeleteHookSlow(const void* p) {
 // if we pass a generic test function (with a generic arg)
 // into the implementations for GetStackTrace instead of the skip_count.
 extern "C" int MallocHook_GetCallerStackTrace(void** result, int max_depth, int skip_count) {
-#if defined(NO_TCMALLOC_SAMPLES)
-  return 0;
-#else
   if (max_depth < 1) {
     return 0;
   }
@@ -250,7 +247,6 @@ extern "C" int MallocHook_GetCallerStackTrace(void** result, int max_depth, int 
   // prevent tail-call above
   *(void* volatile*)result;
   return retval;
-#endif
 }
 
 // All mmap hooks functions are empty and bogus. All of those below
