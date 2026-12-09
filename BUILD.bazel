@@ -115,6 +115,29 @@ DEBUGALLOC_DEFINES = select({
     ],
 })
 
+# Pass --@gperftools//:minimal=true to build :tcmalloc without heap
+# sampling, heap profiler, emergency malloc and stack trace capturing
+# (this is what used to be :tcmalloc_minimal). It avoids running any
+# stack unwinder and makes malloc/free fast path slightly
+# faster. Windows builds always use this configuration.
+bool_flag(
+    name = "minimal",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "minimal_flag",
+    flag_values = {":minimal": "True"},
+)
+
+selects.config_setting_group(
+    name = "minimal_config",
+    match_any = [
+        ":minimal_flag",
+        "@platforms//os:windows",
+    ],
+)
+
 cc_library(
     name = "all_headers",
     hdrs = glob([
@@ -199,68 +222,6 @@ cc_library(
         "//conditions:default": [],
     }),
     deps = [":all_headers"],
-)
-
-cc_library(
-    name = "tcmalloc_minimal",
-    srcs = [
-        "src/central_freelist.cc",
-        "src/common.cc",
-        "src/internal_logging.cc",
-        "src/malloc_extension.cc",
-        "src/malloc_hook.cc",
-        "src/memfs_malloc.cc",
-        "src/page_heap.cc",
-        "src/sampler.cc",
-        "src/span.cc",
-        "src/stack_trace_table.cc",
-        "src/static_vars.cc",
-        "src/thread_cache.cc",
-        "src/thread_cache_ptr.cc",
-    ] + select({
-        "@platforms//os:windows": [
-            "src/windows/patch_functions.cc",
-            "src/windows/system-alloc.cc",
-        ],
-        "//conditions:default": [
-            "src/debugallocation.cc",
-            "src/system-alloc.cc",
-            "src/tcmalloc.cc",
-        ],
-    }),
-    hdrs = [
-        "src/gperftools/malloc_extension.h",
-        "src/gperftools/malloc_extension_c.h",
-        "src/gperftools/malloc_hook.h",
-        "src/gperftools/malloc_hook_c.h",
-        "src/gperftools/nallocx.h",
-        "src/gperftools/tcmalloc.h",
-    ],
-    copts = CXXFLAGS,
-    defines = ["PERFTOOLS_DLL_DECL="],
-    includes = [
-        "generic-config",
-        "src",
-        "src/base",
-    ],
-    # note, bazel thingy is passing NDEBUG automagically in -c opt builds. So we're okay with that.
-    local_defines = ["NO_TCMALLOC_SAMPLES"] + DEBUGALLOC_DEFINES,
-    textual_hdrs = select({
-        "@platforms//os:windows": ["src/tcmalloc.cc"],
-        "//conditions:default": [],
-    }),
-    visibility = ["//visibility:public"],
-    deps = [
-        ":all_headers",
-        ":common",
-    ] + select({
-        "@platforms//os:windows": [],
-        "//conditions:default": [
-            ":low_level_alloc",
-            ":symbolize",
-        ],
-    }),
-    alwayslink = 1,
 )
 
 cc_library(
@@ -418,7 +379,7 @@ cc_binary(
     copts = CXXFLAGS,
     deps = [
         ":run_benchmark",
-        ":tcmalloc_minimal",
+        ":tcmalloc",
     ],
 )
 
@@ -442,7 +403,7 @@ cc_binary(
     target_compatible_with = NON_WINDOWS,
     deps = [
         ":run_benchmark",
-        ":tcmalloc_minimal",
+        ":tcmalloc",
     ],
 )
 
@@ -451,13 +412,7 @@ cc_library(
     srcs = [
         "src/central_freelist.cc",
         "src/common.cc",
-        "src/debugallocation.cc",
-        "src/emergency_malloc.cc",
-        "src/heap-checker-stub.cc",
-        "src/heap-profile-table.cc",
-        "src/heap-profiler.cc",
         "src/internal_logging.cc",
-        "src/malloc_backtrace.cc",
         "src/malloc_extension.cc",
         "src/malloc_hook.cc",
         "src/memfs_malloc.cc",
@@ -466,62 +421,70 @@ cc_library(
         "src/span.cc",
         "src/stack_trace_table.cc",
         "src/static_vars.cc",
-        "src/system-alloc.cc",
-        "src/tcmalloc.cc",
         "src/thread_cache.cc",
         "src/thread_cache_ptr.cc",
-    ],
+    ] + select({
+        "@platforms//os:windows": [
+            "src/windows/patch_functions.cc",
+            "src/windows/system-alloc.cc",
+        ],
+        "//conditions:default": [
+            "src/debugallocation.cc",
+            "src/system-alloc.cc",
+            "src/tcmalloc.cc",
+        ],
+    }) + select({
+        ":minimal_config": [],
+        "//conditions:default": [
+            "src/emergency_malloc.cc",
+            "src/heap-checker-stub.cc",
+            "src/heap-profile-table.cc",
+            "src/heap-profiler.cc",
+            "src/malloc_backtrace.cc",
+        ],
+    }),
     hdrs = [
-        "src/gperftools/heap-profiler.h",
         "src/gperftools/malloc_extension.h",
         "src/gperftools/malloc_extension_c.h",
         "src/gperftools/malloc_hook.h",
         "src/gperftools/malloc_hook_c.h",
         "src/gperftools/nallocx.h",
         "src/gperftools/tcmalloc.h",
-    ],
+    ] + select({
+        ":minimal_config": [],
+        "//conditions:default": ["src/gperftools/heap-profiler.h"],
+    }),
     copts = CXXFLAGS,
+    defines = ["PERFTOOLS_DLL_DECL="],
     includes = [
         "generic-config",
         "src",
         "src/base",
     ],
     # note, bazel thingy is passing NDEBUG automagically in -c opt builds. So we're okay with that.
-    local_defines = ["ENABLE_EMERGENCY_MALLOC"] + DEBUGALLOC_DEFINES + PAGE_SIZE_DEFINES,
-    target_compatible_with = NON_WINDOWS,
+    local_defines = select({
+        ":minimal_config": ["NO_TCMALLOC_SAMPLES"],
+        "//conditions:default": ["ENABLE_EMERGENCY_MALLOC"],
+    }) + DEBUGALLOC_DEFINES + PAGE_SIZE_DEFINES,
+    textual_hdrs = select({
+        "@platforms//os:windows": ["src/tcmalloc.cc"],
+        "//conditions:default": [],
+    }),
     visibility = ["//visibility:public"],
     deps = [
         ":all_headers",
         ":common",
-        ":low_level_alloc",
-        ":stacktrace",
-        ":symbolize",
-    ],
+    ] + select({
+        "@platforms//os:windows": [],
+        "//conditions:default": [
+            ":low_level_alloc",
+            ":symbolize",
+        ],
+    }) + select({
+        ":minimal_config": [],
+        "//conditions:default": [":stacktrace"],
+    }),
     alwayslink = 1,
-)
-
-cc_binary(
-    name = "tcmalloc_full_bench",
-    srcs = ["benchmark/malloc_bench.cc"],
-    copts = CXXFLAGS,
-    deps = [
-        ":run_benchmark",
-        ":tcmalloc",
-    ],
-)
-
-cc_binary(
-    name = "tcmalloc_full_debug_bench",
-    srcs = [
-        "benchmark/malloc_bench.cc",
-        "src/tests/debugalloc_on.cc",
-    ],
-    copts = CXXFLAGS,
-    target_compatible_with = NON_WINDOWS,
-    deps = [
-        ":run_benchmark",
-        ":tcmalloc",
-    ],
 )
 
 cc_library(
@@ -535,38 +498,6 @@ cc_library(
         "src/base",
     ],
     deps = [":all_headers"],
-)
-
-cc_test(
-    name = "tcmalloc_minimal_test",
-    srcs = [
-        "src/tests/tcmalloc_unittest.cc",
-        "src/tests/testutil.h",
-    ],
-    copts = CXXFLAGS,
-    deps = [
-        ":all_headers",
-        ":single_stepper",
-        ":tcmalloc_minimal",
-        "@googletest//:gtest_main",
-    ],
-)
-
-cc_test(
-    name = "tcmalloc_minimal_debug_test",
-    srcs = [
-        "src/tests/debugalloc_on.cc",
-        "src/tests/tcmalloc_unittest.cc",
-        "src/tests/testutil.h",
-    ],
-    copts = CXXFLAGS,
-    target_compatible_with = NON_WINDOWS,
-    deps = [
-        ":all_headers",
-        ":single_stepper",
-        ":tcmalloc_minimal",
-        "@googletest//:gtest_main",
-    ],
 )
 
 cc_test(
@@ -601,6 +532,8 @@ cc_test(
     ],
 )
 
+# Note, in minimal configuration tcmalloc doesn't capture stack
+# traces, so we skip tests that check them.
 cc_test(
     name = "debugallocation_test",
     srcs = [
@@ -608,6 +541,10 @@ cc_test(
         "src/tests/debugallocation_test.cc",
         "src/tests/testutil.h",
     ],
+    args = select({
+        ":minimal_config": ["--gtest_filter=-*StackTrace*"],
+        "//conditions:default": [],
+    }),
     copts = CXXFLAGS,
     target_compatible_with = NON_WINDOWS,
     deps = [
@@ -626,30 +563,16 @@ cc_test(
         "src/tests/debugallocation_test.cc",
         "src/tests/testutil.h",
     ],
+    args = select({
+        ":minimal_config": ["--gtest_filter=-*StackTrace*"],
+        "//conditions:default": [],
+    }),
     copts = CXXFLAGS,
     env = {"TCMALLOC_DEBUGALLOC": "1"},
-    deps = [
-        ":all_headers",
-        ":tcmalloc",
-        "@googletest//:gtest_main",
-    ],
-)
-
-# Same as debugallocation_test, but for tcmalloc_minimal. Note,
-# tcmalloc_minimal doesn't capture stack traces, so we skip the test that checks them.
-cc_test(
-    name = "debugallocation_minimal_test",
-    srcs = [
-        "src/tests/debugalloc_on.cc",
-        "src/tests/debugallocation_test.cc",
-        "src/tests/testutil.h",
-    ],
-    args = ["--gtest_filter=-*StackTrace*"],
-    copts = CXXFLAGS,
     target_compatible_with = NON_WINDOWS,
     deps = [
         ":all_headers",
-        ":tcmalloc_minimal",
+        ":tcmalloc",
         "@googletest//:gtest_main",
     ],
 )
@@ -674,7 +597,7 @@ cc_library(
 )
 
 cc_binary(
-    name = "tcmalloc_full_bench_with_profiler",
+    name = "tcmalloc_bench_with_profiler",
     srcs = ["benchmark/malloc_bench.cc"],
     copts = CXXFLAGS,
     deps = [
