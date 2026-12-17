@@ -507,7 +507,7 @@ cc_test(
         ":all_headers",
         ":single_stepper",
         ":tcmalloc",
-        "@googletest//:gtest_main",
+        "@googletest//:gtest",
     ],
 )
 
@@ -524,7 +524,7 @@ cc_test(
         ":all_headers",
         ":single_stepper",
         ":tcmalloc",
-        "@googletest//:gtest_main",
+        "@googletest//:gtest",
     ],
 )
 
@@ -546,7 +546,7 @@ cc_test(
     deps = [
         ":all_headers",
         ":tcmalloc",
-        "@googletest//:gtest_main",
+        "@googletest//:gtest",
     ],
 )
 
@@ -569,7 +569,7 @@ cc_test(
     deps = [
         ":all_headers",
         ":tcmalloc",
-        "@googletest//:gtest_main",
+        "@googletest//:gtest",
     ],
 )
 
