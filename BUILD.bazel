@@ -138,6 +138,48 @@ selects.config_setting_group(
     ],
 )
 
+# How tcmalloc replaces the system allocator on windows. Pass e.g.
+# --@gperftools//:windows_mode=override to change it. Ignored on
+# other platforms.
+#
+# * patch (default): patch CRT's malloc and friends at run time. Works
+#   with any CRT (DLL or static), but run-time patching is inherently
+#   fragile.
+#
+# * override: define malloc and friends (and some CRT internals) at
+#   link time. MSVC only (with other compilers :tcmalloc is
+#   incompatible). Requires static CRT (/MT, e.g. via
+#   --features=static_link_msvcrt). Same as cmake's
+#   GPERFTOOLS_WINDOWS_OVERRIDE. See README_windows.txt.
+#
+# * override_cxx: define only C++ operator new/delete at link
+#   time. Works with any CRT, and gives significant speedup to C++
+#   allocations, but C allocation functions (malloc, free etc) keep
+#   using CRT's allocator.
+WINDOWS_MODES = ["patch", "override", "override_cxx"]
+
+string_flag(
+    name = "windows_mode",
+    build_setting_default = "patch",
+    values = WINDOWS_MODES,
+)
+
+[config_setting(
+    name = "windows_" + mode,
+    constraint_values = ["@platforms//os:windows"],
+    flag_values = {":windows_mode": mode},
+) for mode in WINDOWS_MODES]
+
+# Specialization of :windows_override (so select() prefers it).
+config_setting(
+    name = "windows_override_msvc",
+    constraint_values = ["@platforms//os:windows"],
+    flag_values = {
+        ":windows_mode": "override",
+        "@bazel_tools//tools/cpp:compiler": "msvc-cl",
+    },
+)
+
 cc_library(
     name = "all_headers",
     hdrs = glob([
@@ -222,65 +264,6 @@ cc_library(
         "//conditions:default": [],
     }),
     deps = [":all_headers"],
-)
-
-cc_library(
-    name = "tcmalloc_minimal_nopatch",
-    srcs = [
-        "src/central_freelist.cc",
-        "src/common.cc",
-        "src/internal_logging.cc",
-        "src/malloc_extension.cc",
-        "src/malloc_hook.cc",
-        "src/memfs_malloc.cc",
-        "src/page_heap.cc",
-        "src/sampler.cc",
-        "src/span.cc",
-        "src/stack_trace_table.cc",
-        "src/static_vars.cc",
-        "src/thread_cache.cc",
-        "src/thread_cache_ptr.cc",
-    ] + select({
-        "@platforms//os:windows": [
-            "src/tcmalloc.cc",
-            "src/windows/system-alloc.cc",
-        ],
-        "//conditions:default": [
-            "src/system-alloc.cc",
-            "src/tcmalloc.cc",
-        ],
-    }),
-    hdrs = [
-        "src/gperftools/malloc_extension.h",
-        "src/gperftools/malloc_extension_c.h",
-        "src/gperftools/malloc_hook.h",
-        "src/gperftools/malloc_hook_c.h",
-        "src/gperftools/nallocx.h",
-        "src/gperftools/tcmalloc.h",
-    ],
-    copts = CXXFLAGS,
-    defines = ["PERFTOOLS_DLL_DECL="],
-    includes = [
-        "generic-config",
-        "src",
-        "src/base",
-    ],
-    # note, bazel thingy is passing NDEBUG automagically in -c opt builds. So we're okay with that.
-    local_defines = [
-        "NO_TCMALLOC_SAMPLES",
-        "TCMALLOC_OVERRIDE_ONLY_CXX",
-        "WIN32_OVERRIDE_ALLOCATORS",
-    ] + PAGE_SIZE_DEFINES,
-    textual_hdrs = select({
-        "@platforms//os:windows": ["src/tcmalloc.cc"],
-        "//conditions:default": [],
-    }),
-    visibility = ["//visibility:public"],
-    deps = [
-        ":all_headers",
-        ":common",
-    ],
-    alwayslink = 1,
 )
 
 cc_library(
@@ -384,16 +367,6 @@ cc_binary(
 )
 
 cc_binary(
-    name = "tcmalloc_bench_nopatch",
-    srcs = ["benchmark/malloc_bench.cc"],
-    copts = CXXFLAGS,
-    deps = [
-        ":run_benchmark",
-        ":tcmalloc_minimal_nopatch",
-    ],
-)
-
-cc_binary(
     name = "tcmalloc_debug_bench",
     srcs = [
         "benchmark/malloc_bench.cc",
@@ -424,8 +397,16 @@ cc_library(
         "src/thread_cache.cc",
         "src/thread_cache_ptr.cc",
     ] + select({
-        "@platforms//os:windows": [
+        ":windows_patch": [
             "src/windows/patch_functions.cc",
+            "src/windows/system-alloc.cc",
+        ],
+        ":windows_override": [
+            "src/windows/override_functions.cc",
+            "src/windows/system-alloc.cc",
+        ],
+        ":windows_override_cxx": [
+            "src/tcmalloc.cc",
             "src/windows/system-alloc.cc",
         ],
         "//conditions:default": [
@@ -465,9 +446,24 @@ cc_library(
     local_defines = select({
         ":minimal_config": ["NO_TCMALLOC_SAMPLES"],
         "//conditions:default": ["ENABLE_EMERGENCY_MALLOC"],
+    }) + select({
+        ":windows_override": ["WIN32_OVERRIDE_ALLOCATORS"],
+        ":windows_override_cxx": [
+            "TCMALLOC_OVERRIDE_ONLY_CXX",
+            "WIN32_OVERRIDE_ALLOCATORS",
+        ],
+        "//conditions:default": [],
     }) + DEBUGALLOC_DEFINES + PAGE_SIZE_DEFINES,
+    # patch_functions.cc and override_functions.cc #include tcmalloc.cc
     textual_hdrs = select({
-        "@platforms//os:windows": ["src/tcmalloc.cc"],
+        ":windows_patch": ["src/tcmalloc.cc"],
+        ":windows_override": ["src/tcmalloc.cc"],
+        "//conditions:default": [],
+    }),
+    # windows_mode=override is MSVC only
+    target_compatible_with = select({
+        ":windows_override_msvc": [],
+        ":windows_override": ["@platforms//:incompatible"],
         "//conditions:default": [],
     }),
     visibility = ["//visibility:public"],
