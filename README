@@ -28,6 +28,13 @@ Just link in -ltcmalloc or -ltcmalloc_minimal to get the advantages of
 tcmalloc -- a replacement for malloc and new.  See below for some
 environment variables you can use with tcmalloc, as well.
 
+The TCMalloc in gperftools and Google's current TCMalloc implementation
+(https://github.com/google/tcmalloc) share an origin but are separate
+projects. The linking instructions and the heap and CPU profilers
+documented in this README are for gperftools. For the history and
+differences between the two allocators, see
+https://github.com/google/tcmalloc/blob/master/docs/gperftools.md.
+
 tcmalloc functionality is available on all systems we've tested; see
 INSTALL for more details.  See README_windows.txt for instructions on
 using tcmalloc on Windows.
