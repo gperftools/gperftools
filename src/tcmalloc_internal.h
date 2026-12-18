@@ -57,6 +57,10 @@
 #define __THROW  // __THROW is just an optimization, so ok to make it ""
 #endif
 
+// Windows has none of these. Declaring them here would make MSVC (with
+// /EHsc, which makes extern "C" declarations implicitly nothrow) reject
+// libc_override_redefine.h's definitions with C2382 in override mode.
+#ifndef _WIN32
 #if !HAVE_DECL_POSIX_MEMALIGN
 extern "C" int posix_memalign(void** ptr, size_t align, size_t size) __THROW;
 #endif
@@ -69,6 +73,7 @@ extern "C" void* valloc(size_t __size) __THROW;
 #if !HAVE_DECL_PVALLOC
 extern "C" void* pvalloc(size_t __size) __THROW;
 #endif
+#endif  // !_WIN32
 
 class MallocExtension;
 
