@@ -1272,7 +1272,7 @@ class DebugMallocImplementation : public TCMallocImplementation {
 
 static tcmalloc::StaticStorage<DebugMallocImplementation> debug_malloc_impl_storage;
 
-void SetupDebugMalloc() {
+void tcmalloc::SetupDebugMalloc() {
   // Note: this runs under threads_lock and pageheap_lock, so we must
   // not malloc here. Reading environment is fine.
 #ifdef TCMALLOC_DEBUGALLOC_FROM_ENV
@@ -1293,7 +1293,7 @@ static void DebugAllocAtExit() {
   }
 }
 
-void SetupDebugMallocLate() {
+void tcmalloc::SetupDebugMallocLate() {
   if (debug_next == nullptr) {
     return;  // Debug allocator is not active.
   }
