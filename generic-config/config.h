@@ -36,8 +36,8 @@
 // ENABLE_AGGRESSIVE_DECOMMIT_BY_DEFAULT, ENABLE_LARGE_ALLOC_REPORT,
 // PREFER_LIBGCC_UNWINDER, TCMALLOC_ALIGN_8BYTES,
 // TCMALLOC_PAGE_SIZE_SHIFT, TCMALLOC_DISABLE_SIZED_DELETE,
-// PERFTOOLS_IS_A_DLL, PACKAGE_VERSION) are passed via -D by the build
-// system as needed.
+// PERFTOOLS_IS_A_DLL) are passed via -D by the build system as
+// needed.
 #ifndef GPERFTOOLS_CONFIG_H_
 #define GPERFTOOLS_CONFIG_H_
 
@@ -126,12 +126,15 @@
 #endif
 #endif  // __GNUC__
 
-// dllexport/dllimport on Windows DLL builds, empty otherwise.
-// CMake defines PERFTOOLS_IS_A_DLL when building shared libraries on Windows.
+// dllexport/dllimport on Windows DLL builds, visibility("default") on
+// non-Windows (matching -fvisibility=hidden in CMake), empty otherwise.
 #ifndef PERFTOOLS_DLL_DECL
 #if defined(_WIN32) && defined(PERFTOOLS_IS_A_DLL)
 #define PERFTOOLS_DLL_DECL __declspec(dllexport)
 #define PERFTOOLS_DLL_DECL_FOR_UNITTESTS __declspec(dllimport)
+#elif !defined(_WIN32) && defined(HAVE___ATTRIBUTE__)
+#define PERFTOOLS_DLL_DECL __attribute__((visibility("default")))
+#define PERFTOOLS_DLL_DECL_FOR_UNITTESTS __attribute__((visibility("default")))
 #else
 #define PERFTOOLS_DLL_DECL
 #define PERFTOOLS_DLL_DECL_FOR_UNITTESTS

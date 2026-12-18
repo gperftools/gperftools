@@ -84,12 +84,12 @@
 // (with TCMALLOC_WITH_DEBUGALLOC), ThreadCache::InitModule calls
 // SetupDebugMalloc, which installs it:
 //
-// * Always, by default. That is how *_debug libraries are built
-//   (autotools and cmake).
+// * Always, by default. That is how autotools builds *_debug
+//   libraries.
 //
 // * Only when TCMALLOC_DEBUGALLOC environment variable is true, if
-//   built with TCMALLOC_DEBUGALLOC_FROM_ENV. That is how bazel builds
-//   regular tcmalloc libraries.
+//   built with TCMALLOC_DEBUGALLOC_FROM_ENV. That is how bazel and
+//   cmake build regular tcmalloc libraries.
 //
 // When not active, it does nothing at all (not even reading its
 // other environment variables).

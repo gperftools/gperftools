@@ -99,7 +99,10 @@ def run_config(c)
   when 'cmake'
     # On Windows, build commands run with the MSVC environment set up.
     wrap = c['msvc'] ? ['ruby', File.join(SRCDIR, '.github/workflows/scripts/msvc-env.rb')] : []
-    sh!(*wrap, 'cmake', '-G', 'Ninja', *c['configure'], SRCDIR, env: env, chdir: builddir)
+    # Installed into for check_consumers below.
+    sh!(*wrap, 'cmake', '-G', 'Ninja', *c['configure'],
+        "-DCMAKE_INSTALL_PREFIX=#{File.join(builddir, 'install')}", SRCDIR,
+        env: env, chdir: builddir)
     sh!(*wrap, 'ninja', '-v', env: env, chdir: builddir)
     if c['msvc']
       sh!('ninja', '-v', 'test', env: env.merge('CTEST_PARALLEL_LEVEL' => '12'), chdir: builddir)
@@ -109,9 +112,43 @@ def run_config(c)
     end
   end
 
+  check_consumers(c, env, builddir) if c['sys'] == 'cmake'
+
   # Ensure that notable optional features are actually built and work.
   c['expect'].each { |t| sh! "./#{t}", env: env, chdir: builddir }
   puts "=== #{c['tags'].join(' ')}: OK"
+end
+
+# Installs the cmake build, then builds and runs ci/consumer (a tiny
+# downstream project) against it via find_package and add_subdirectory.
+def check_consumers(c, env, builddir)
+  wrap = c['msvc'] ? ['ruby', File.join(SRCDIR, '.github/workflows/scripts/msvc-env.rb')] : []
+  prefix = File.join(builddir, 'install')
+  FileUtils.rm_rf prefix
+  sh!('cmake', '--install', '.', env: env, chdir: builddir)
+
+  build_type = c['configure'].grep(/\A-DCMAKE_BUILD_TYPE=/)
+  # For static builds (-DBUILD_SHARED_LIBS=OFF), omit it in
+  # add_subdirectory so we also exercise the default-static path and
+  # verify gperftools doesn't leak BUILD_SHARED_LIBS into the cache.
+  subdir_args = c['configure'].reject { |a| a == '-DBUILD_SHARED_LIBS=OFF' }
+  ways = {
+    'find_package' => ["-DCMAKE_PREFIX_PATH=#{prefix}", *build_type],
+    # gperftools is built again, as part of consumer, with same options
+    'add_subdirectory' => ["-DGPERFTOOLS_SOURCE_DIR=#{SRCDIR}", *subdir_args],
+  }
+
+  # bin is for Windows DLLs
+  run_env = env.merge('PATH' => [File.join(prefix, 'bin'), ENV['PATH']].join(File::PATH_SEPARATOR))
+  ways.each do |name, args|
+    puts "=== consumer via #{name}"
+    dir = File.join(builddir, "consumer-#{name}")
+    FileUtils.rm_rf dir
+    FileUtils.mkdir_p dir
+    sh!(*wrap, 'cmake', '-G', 'Ninja', *args, File.join(SRCDIR, 'ci/consumer'), env: run_env, chdir: dir)
+    sh!(*wrap, 'ninja', env: run_env, chdir: dir)
+    sh!(File.join(dir, 'consumer'), env: run_env, chdir: dir)
+  end
 end
 
 if ARGV.empty?

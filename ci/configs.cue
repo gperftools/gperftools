@@ -95,7 +95,7 @@ configs: [
 		tags: ["cmake", o]
 		sys: "cmake"
 		runners: ["macos-latest", "ubuntu-latest", "ubuntu-24.04-arm"]
-		configure: ["-DCMAKE_BUILD_TYPE=\(_buildType[o])"]
+		configure: ["-DCMAKE_BUILD_TYPE=\(_buildType[o])", "-DBUILD_SHARED_LIBS=\(_sharedLibs[o])"]
 		ccache: true
 	},
 	for o in ["opt", "dbg"] {
@@ -103,11 +103,7 @@ configs: [
 		sys:  "cmake"
 		msvc: true
 		runners: ["windows-latest"]
-		configure: [
-			"-DCMAKE_BUILD_TYPE=\(_msvcBuildType[o])",
-			"-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
-			"-DGPERFTOOLS_BUILD_MINIMAL=ON",
-		]
+		configure: ["-DCMAKE_BUILD_TYPE=\(_msvcBuildType[o])", "-DBUILD_SHARED_LIBS=\(_sharedLibs[o])"]
 	},
 	// Bazel. "configure" holds extra bazel flags. The -arm runner
 	// matters for aw-backtrace on aarch64, as with autotools.
@@ -139,7 +135,7 @@ configs: [
 		]
 	},
 	// MinGW, both gcc and clang. The latter (with libc++) has native
-	// TLS, unlike gcc's emutls. cmake builds minimal gperftools on
+	// TLS, unlike gcc's emutls. cmake builds minimal tcmalloc on
 	// MinGW by default.
 	for t in _mingwToolchains for o in ["opt", "dbg"] {
 		tags: ["cmake", "mingw", t.name, o]
@@ -150,7 +146,7 @@ configs: [
 			CC:  t.cc
 			CXX: t.cxx
 		}
-		configure: ["-DCMAKE_BUILD_TYPE=\(_buildType[o])"]
+		configure: ["-DCMAKE_BUILD_TYPE=\(_buildType[o])", "-DBUILD_SHARED_LIBS=\(_sharedLibs[o])"]
 	},
 ]
 
@@ -160,6 +156,10 @@ _mingwToolchains: [
 ]
 
 _buildType: {opt: "RelWithDebInfo", dbg: "Debug"}
+
+// cmake: opt builds shared libraries, dbg static ones. So both kinds
+// get tested (and consumed by ci/consumer, see run.rb).
+_sharedLibs: {opt: "ON", dbg: "OFF"}
 
 // MSVC opt builds Release, since CMake's RelWithDebInfo for MSVC
 // gives poor optimization (/Ob1: only functions marked inline get

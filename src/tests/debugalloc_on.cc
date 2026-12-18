@@ -29,7 +29,7 @@
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 // Linked into test programs that want the debug allocator active in
-// regular (bazel) tcmalloc libraries, which are built with
+// regular (bazel and cmake) tcmalloc libraries, which are built with
 // TCMALLOC_DEBUGALLOC_FROM_ENV (see debugallocation.cc). Unlike
 // setting TCMALLOC_DEBUGALLOC in the test's environment, this makes
 // the test binary self-contained (e.g. when run by hand), and doesn't

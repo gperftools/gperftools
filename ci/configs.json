@@ -184,7 +184,8 @@
                 "ubuntu-24.04-arm"
             ],
             "configure": [
-                "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
+                "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+                "-DBUILD_SHARED_LIBS=ON"
             ],
             "env": {},
             "apt": [],
@@ -207,7 +208,8 @@
                 "ubuntu-24.04-arm"
             ],
             "configure": [
-                "-DCMAKE_BUILD_TYPE=Debug"
+                "-DCMAKE_BUILD_TYPE=Debug",
+                "-DBUILD_SHARED_LIBS=OFF"
             ],
             "env": {},
             "apt": [],
@@ -230,8 +232,7 @@
             "ccacheCompilers": [],
             "configure": [
                 "-DCMAKE_BUILD_TYPE=Release",
-                "-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
-                "-DGPERFTOOLS_BUILD_MINIMAL=ON"
+                "-DBUILD_SHARED_LIBS=ON"
             ],
             "env": {},
             "expect": [],
@@ -254,8 +255,7 @@
             "ccacheCompilers": [],
             "configure": [
                 "-DCMAKE_BUILD_TYPE=Debug",
-                "-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
-                "-DGPERFTOOLS_BUILD_MINIMAL=ON"
+                "-DBUILD_SHARED_LIBS=OFF"
             ],
             "env": {},
             "expect": [],
@@ -416,7 +416,8 @@
             "ccache": false,
             "ccacheCompilers": [],
             "configure": [
-                "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
+                "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+                "-DBUILD_SHARED_LIBS=ON"
             ],
             "env": {
                 "CC": "gcc",
@@ -442,7 +443,8 @@
             "ccache": false,
             "ccacheCompilers": [],
             "configure": [
-                "-DCMAKE_BUILD_TYPE=Debug"
+                "-DCMAKE_BUILD_TYPE=Debug",
+                "-DBUILD_SHARED_LIBS=OFF"
             ],
             "env": {
                 "CC": "gcc",
@@ -468,7 +470,8 @@
             "ccache": false,
             "ccacheCompilers": [],
             "configure": [
-                "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
+                "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+                "-DBUILD_SHARED_LIBS=ON"
             ],
             "env": {
                 "CC": "clang",
@@ -494,7 +497,8 @@
             "ccache": false,
             "ccacheCompilers": [],
             "configure": [
-                "-DCMAKE_BUILD_TYPE=Debug"
+                "-DCMAKE_BUILD_TYPE=Debug",
+                "-DBUILD_SHARED_LIBS=OFF"
             ],
             "env": {
                 "CC": "clang",

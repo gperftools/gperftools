@@ -14,7 +14,7 @@ end. Immediately below you can see gperftools-specific details.
 *** Building from source repository
 
 As of 2.1 gperftools does not have configure and other autotools
-products checked into it's source repository. This is common practice
+products checked into its source repository. This is common practice
 for projects using autotools.
 
 NOTE: Source releases (.tar.gz that you download from
@@ -22,16 +22,62 @@ https://github.com/gperftools/gperftools/releases) still have all
 required files just as before. Nothing has changed w.r.t. building
 from .tar.gz releases.
 
-But, in order to build gperftools checked out from subversion
-repository you need to have autoconf, automake and libtool
-installed. And before running ./configure you have to generate it (and
-a bunch of other files) by running ./autogen.sh script. That script
-will take care of calling correct autotools programs in correct order.
+But, in order to build gperftools checked out from the git repository
+you need to have autoconf, automake and libtool installed. And before
+running ./configure you have to generate it (and a bunch of other
+files) by running ./autogen.sh script. That script will take care of
+calling correct autotools programs in correct order.
 
-If you're maintainer then it's business as usual too. Just run make
-dist (or, preferably, make distcheck) and it'll produce .tar.gz or
-.tar.bz2 with all autotools magic already included. So that users can
+If you're a maintainer then it's business as usual too. Just run make
+dist (or, preferably, make distcheck) and it'll produce .tar.{gz,xz}
+and .zip with all autotools magic already included. So that users can
 build our software without having autotools.
+
+
+*** Building and using gperftools with CMake
+
+Note, our primary build system is autotools. CMake install support
+exists mainly for meta-build tools like vcpkg. A stock install (with
+-DCMAKE_INSTALL_PREFIX=<mydir>) works as expected, but the .so
+libraries it installs have no major or minor versions and promise no
+ABI compatibility (that is delegated to the meta-build tool).
+
+Options are listed by cmake -LH (ours are named GPERFTOOLS_*).
+-DBUILD_SHARED_LIBS=OFF builds static libraries. For build commands and
+Windows-specific notes see README_windows.txt.
+
+Unlike autotools, where we're constrained by ABI compatibility
+concerns, CMake (and Bazel) builds a single tcmalloc library
+(gperftools::tcmalloc) plus optionally the CPU profiler
+(gperftools::profiler). Minimal mode is controlled by the
+GPERFTOOLS_BUILD_MINIMAL option (on by default on Windows). The debug
+allocator is built in by default, except on Windows
+(GPERFTOOLS_BUILD_DEBUGALLOC), and is activated at run time by setting
+the TCMALLOC_DEBUGALLOC=1 environment variable.
+
+Installed gperftools comes with a CMake package:
+
+  find_package(gperftools REQUIRED)
+  target_link_libraries(myprogram PRIVATE gperftools::tcmalloc)
+
+You can require specific components with
+find_package(gperftools REQUIRED COMPONENTS tcmalloc profiler).
+
+gperftools can also be built as part of your project via
+add_subdirectory or FetchContent:
+
+  include(FetchContent)
+  FetchContent_Declare(gperftools
+    GIT_REPOSITORY https://github.com/gperftools/gperftools.git
+    GIT_TAG gperftools-2.20)
+  FetchContent_MakeAvailable(gperftools)
+  target_link_libraries(myprogram PRIVATE gperftools::tcmalloc)
+
+Targets are the same as above (gperftools::tcmalloc and
+gperftools::profiler). In this mode gperftools does not build its
+tests or install itself (-DGPERFTOOLS_INSTALL=ON overrides the
+latter), and follows your project's BUILD_SHARED_LIBS (i.e. static
+libraries by default).
 
 
 *** TCMALLOC LARGE PAGES: TRADING TIME FOR SPACE

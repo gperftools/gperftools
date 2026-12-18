@@ -1,28 +1,34 @@
 --- COMPILING
 
-Windows builds use CMake (3.15 or later) and any generator/toolchain
-supported by it, e.g. Visual Studio or Ninja with MSVC:
+gperftools Bazel builds support Windows and Unix systems.
 
-    cmake -S . -B build -DGPERFTOOLS_BUILD_MINIMAL=ON
+With Bazel, depend on @gperftools//:tcmalloc.
+
+Windows is also supported by our CMake build, so the standard CMake
+commands just work:
+
+    cmake -S . -B build
     cmake --build build --config Release
     ctest --test-dir build -C Release
 
-Only tcmalloc_minimal is supported at this time.  Unit tests are built
-along with the library and can be run via ctest.
+Only the minimal configuration of tcmalloc (without heap sampling and
+heap profiler, i.e. what autotools builds as tcmalloc_minimal) is
+supported at this time.  Unit tests are built along with the library
+and can be run via ctest.
 
-To use tcmalloc_minimal in your own project, link against the
-tcmalloc_minimal library (CMake target) or, when linking by hand, add
-the following to the linker line of your executable:
-   "libtcmalloc_minimal.lib" /INCLUDE:"__tcmalloc"
+To use tcmalloc in your own project, link against gperftools::tcmalloc
+(CMake target) or, when linking by hand, add the following to the
+linker line of your executable:
+   "tcmalloc.lib" /INCLUDE:"__tcmalloc"
 
 The /INCLUDE is necessary so the linker doesn't "optimize out" the
 libtcmalloc dependency.  In Visual Studio it can be set in Project
 Properties -> Linker -> Input -> "Force Symbol References".
 
-You can also link tcmalloc code in statically.  For this to work,
-you'll need to add "/D PERFTOOLS_DLL_DECL=" to the compile line of
-every perftools .cc file.  You do not need the __tcmalloc symbol
-reference in this case.
+You can also link tcmalloc statically (-DBUILD_SHARED_LIBS=OFF).  When
+linking via the gperftools::tcmalloc CMake target, PERFTOOLS_DLL_DECL=
+and /INCLUDE:__tcmalloc are propagated automatically; when linking by
+hand, compile your code with "/D PERFTOOLS_DLL_DECL=".
 
 --- OVERRIDE MODE
 
@@ -32,7 +38,7 @@ CRT's malloc and friends at link time instead of patching them at
 run time.  This is more reliable than run-time patching (which is
 inherently fragile).  Enable it with:
 
-    cmake -S . -B build -DGPERFTOOLS_BUILD_MINIMAL=ON \
+    cmake -S . -B build \
           -DGPERFTOOLS_WINDOWS_OVERRIDE=ON -DBUILD_SHARED_LIBS=OFF \
           -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 
