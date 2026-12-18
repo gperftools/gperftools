@@ -564,6 +564,206 @@ jobs:
           name: test-logs-${{ github.job }}
           path: ci-build/cmake_msvc_dbg/Testing/Temporary/LastTest.log
           retention-days: 7
+  bazel_opt_ubuntu-latest:
+    name: bazel opt (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Ensure ruby
+        run: command -v ruby || { sudo apt-get update && sudo apt-get install -y ruby; }
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install bazelisk
+        run: |-
+          go install github.com/bazelbuild/bazelisk@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build and test
+        run: ruby ci/run.rb bazel opt
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/bazel_opt/*.log
+          retention-days: 7
+  bazel_opt_ubuntu-24_04-arm:
+    name: bazel opt (ubuntu-24.04-arm)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Ensure ruby
+        run: command -v ruby || { sudo apt-get update && sudo apt-get install -y ruby; }
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install bazelisk
+        run: |-
+          go install github.com/bazelbuild/bazelisk@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build and test
+        run: ruby ci/run.rb bazel opt
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/bazel_opt/*.log
+          retention-days: 7
+  bazel_fastbuild_ubuntu-latest:
+    name: bazel fastbuild (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Ensure ruby
+        run: command -v ruby || { sudo apt-get update && sudo apt-get install -y ruby; }
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install bazelisk
+        run: |-
+          go install github.com/bazelbuild/bazelisk@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build and test
+        run: ruby ci/run.rb bazel fastbuild
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/bazel_fastbuild/*.log
+          retention-days: 7
+  bazel_fastbuild_ubuntu-24_04-arm:
+    name: bazel fastbuild (ubuntu-24.04-arm)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Ensure ruby
+        run: command -v ruby || { sudo apt-get update && sudo apt-get install -y ruby; }
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install bazelisk
+        run: |-
+          go install github.com/bazelbuild/bazelisk@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Build and test
+        run: ruby ci/run.rb bazel fastbuild
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/bazel_fastbuild/*.log
+          retention-days: 7
+  bazel_msvc_opt_windows-latest:
+    name: bazel msvc opt (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install bazelisk
+        run: |-
+          go install github.com/bazelbuild/bazelisk@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+        shell: bash
+      - name: Build and test
+        run: ruby ci/run.rb bazel msvc opt
+        shell: bash
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/bazel_msvc_opt/*.log
+          retention-days: 7
+  bazel_msvc_fastbuild_windows-latest:
+    name: bazel msvc fastbuild (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install bazelisk
+        run: |-
+          go install github.com/bazelbuild/bazelisk@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+        shell: bash
+      - name: Build and test
+        run: ruby ci/run.rb bazel msvc fastbuild
+        shell: bash
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/bazel_msvc_fastbuild/*.log
+          retention-days: 7
+  bazel_msvc_override_opt_windows-latest:
+    name: bazel msvc override opt (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install bazelisk
+        run: |-
+          go install github.com/bazelbuild/bazelisk@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+        shell: bash
+      - name: Build and test
+        run: ruby ci/run.rb bazel msvc override opt
+        shell: bash
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/bazel_msvc_override_opt/*.log
+          retention-days: 7
+  bazel_msvc_override_fastbuild_windows-latest:
+    name: bazel msvc override fastbuild (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - name: Clone
+        uses: actions/checkout@v7
+      - name: Install Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: Install bazelisk
+        run: |-
+          go install github.com/bazelbuild/bazelisk@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+        shell: bash
+      - name: Build and test
+        run: ruby ci/run.rb bazel msvc override fastbuild
+        shell: bash
+      - name: Upload Test Logs
+        uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: test-logs-${{ github.job }}
+          path: ci-build/bazel_msvc_override_fastbuild/*.log
+          retention-days: 7
   cmake_mingw_gcc_opt_windows-latest:
     name: cmake mingw gcc opt (windows-latest)
     runs-on: windows-latest

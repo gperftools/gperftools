@@ -11,7 +11,7 @@ import (
 	// Identifies the config. Order doesn't matter for matching; names
 	// (job names, build dirs) use the order as written.
 	tags: [...string] & [_, ...] & list.UniqueItems()
-	sys: "autotools" | "cmake"
+	sys: "autotools" | "cmake" | "bazel"
 	runners: [...string] & [_, ...]
 	configure: [...string] | *[]
 	env: [string]: string
@@ -22,7 +22,8 @@ import (
 	ccache: bool | *false
 	// Extra compiler names to symlink into /usr/lib/ccache.
 	ccacheCompilers: [...string] | *[]
-	// Windows/MSVC: build commands are wrapped with msvc-env.rb.
+	// Windows/MSVC: cmake build commands are wrapped with
+	// msvc-env.rb (bazel finds MSVC on its own).
 	msvc: bool | *false
 	// Windows/MinGW: MSYS2 environment (e.g. "UCRT64") to install
 	// toolchain, cmake, ruby etc. into and run the build in.
@@ -84,6 +85,10 @@ _job: {
 	runner:   string
 	_linux:   strings.HasPrefix(runner, "ubuntu")
 	_windows: c.msvc || c.msys2 != ""
+	// Go installs pprof (not used on Windows, nor by bazel tests) and
+	// bazelisk.
+	_needPprof: c.sys != "bazel" && !_windows
+	_needGo:    _needPprof || c.sys == "bazel"
 
 	out: githubactions.#Job & {
 		name:      "\(strings.Join(c.tags, " ")) (\(runner))"
@@ -105,6 +110,14 @@ _job: {
 					command -v ninja && command -v ruby || { sudo apt-get update && sudo apt-get install -y ninja-build ruby; }
 					"""
 			},
+			// bazelisk (installed below) brings the bazel version of
+			// the day, so don't depend on what the runner image has.
+			if c.sys == "bazel" && _linux {
+				name: "Ensure ruby"
+				run: """
+					command -v ruby || { sudo apt-get update && sudo apt-get install -y ruby; }
+					"""
+			},
 			if c.ccache {name: "Configure ccache action", uses: _uses.ccache, with: key: "${{ github.job }}"},
 			if c.ccache {
 				name: "Add ccache to PATH"
@@ -124,10 +137,21 @@ _job: {
 					pacboy: "toolchain:p cmake:p ninja:p ruby:p"
 				}
 			},
+			if _needGo {name: "Install Go", uses: _uses.setupGo, with: "go-version": "stable"},
+			if c.sys == "bazel" {
+				name: "Install bazelisk"
+				// GITHUB_PATH, unlike PATH in GITHUB_ENV, works with
+				// bash on Windows too.
+				run: """
+					go install github.com/bazelbuild/bazelisk@latest
+					echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+					"""
+				if c.msvc {shell: "bash"}
+			},
 			// pprof is only needed by tests of full (non-minimal)
-			// gperftools, which isn't built on Windows.
-			if !_windows {name: "Install Go", uses: _uses.setupGo, with: "go-version": "stable"},
-			if !_windows {
+			// gperftools, which isn't built on Windows. Bazel tests
+			// don't use it.
+			if _needPprof {
 				name: "Install pprof"
 				run: """
 					go install github.com/google/pprof@latest
@@ -150,6 +174,7 @@ _job: {
 					"retention-days": 7
 					if c.sys == "autotools" {path: "\(c.builddir)/*.log"}
 					if c.sys == "cmake" {path: "\(c.builddir)/Testing/Temporary/LastTest.log"}
+					if c.sys == "bazel" {path: "\(c.builddir)/*.log"}
 				}
 			},
 		]

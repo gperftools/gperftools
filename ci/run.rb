@@ -40,6 +40,38 @@ def sh_retry!(cmd, retry_cmd, env: {}, chdir:)
   sh!(*retry_cmd, env: env, chdir: chdir)
 end
 
+# Finds an executable in PATH (honoring PATHEXT on Windows).
+def which(cmd)
+  exts = [''] + (ENV['PATHEXT'] || '').split(';')
+  ENV['PATH'].split(File::PATH_SEPARATOR).any? do |dir|
+    exts.any? do |ext|
+      f = File.join(dir, cmd + ext)
+      File.file?(f) && File.executable?(f)
+    end
+  end
+end
+
+# Bazel is usually invoked via bazelisk, which is installed under
+# either name. BAZEL overrides.
+def bazel_cmd
+  ENV['BAZEL'] || %w[bazel bazelisk].find { |b| which(b) } or
+    abort 'neither bazel nor bazelisk found in PATH (set BAZEL to override)'
+end
+
+# Bazel keeps its outputs elsewhere. Copy test logs into the config's
+# build dir, where CI picks them up, and where a failed run can be
+# looked at later.
+def collect_bazel_logs(bazel, flags, builddir, chdir:)
+  # The location depends on the flags (e.g. -c opt vs fastbuild).
+  testlogs = IO.popen([bazel, 'info', *flags, 'bazel-testlogs'], chdir: chdir, &:read).strip
+  return if testlogs.empty?
+  FileUtils.rm_f Dir.glob(File.join(builddir, '*.log'))
+  Dir.glob(File.join(testlogs, '**', 'test.log')).each do |log|
+    name = log.delete_prefix(testlogs).delete_prefix('/').sub(%r{/test\.log\z}, '').tr('/', '_')
+    FileUtils.cp log, File.join(builddir, "#{name}.log")
+  end
+end
+
 def run_config(c)
   env = c['env']
   builddir = File.join(SRCDIR, c['builddir'])
@@ -55,6 +87,15 @@ def run_config(c)
     sh! 'make', "-j#{numcpus}", env: env, chdir: builddir
     sh_retry! ['make', "-j#{morecpus}", 'check'], ['make', "-j#{morecpus}", 'recheck'],
               env: env, chdir: builddir
+  when 'bazel'
+    # 'configure' holds extra bazel flags. Unlike the others, this
+    # builds in bazel's own output tree, not in builddir.
+    bazel = bazel_cmd
+    begin
+      sh! bazel, 'test', *c['configure'], '--test_output=errors', '//...', env: env, chdir: SRCDIR
+    ensure
+      collect_bazel_logs(bazel, c['configure'], builddir, chdir: SRCDIR)
+    end
   when 'cmake'
     # On Windows, build commands run with the MSVC environment set up.
     wrap = c['msvc'] ? ['ruby', File.join(SRCDIR, '.github/workflows/scripts/msvc-env.rb')] : []

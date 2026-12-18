@@ -6,7 +6,7 @@ the files here and regenerate.
 ## How it works
 
 - `configs.cue` is the list of build configs, i.e. what CI covers.
-  Each config says how to build (autotools or cmake, configure args,
+  Each config says how to build (autotools, cmake or bazel, configure args,
   env, extra packages, ...) and which GitHub runners to run it on.
 - `workflow.cue` turns every (config, runner) pair into one GitHub
   Actions job, and checks the result against a GitHub Actions
@@ -20,7 +20,7 @@ the files here and regenerate.
 ### Tags
 
 A config is identified by its set of tags, e.g. `autotools`,
-`autotools i386`, `cmake dbg`, `cmake msvc opt`. Order doesn't matter
+`autotools i386`, `cmake dbg`, `cmake msvc opt`, `bazel fastbuild`. Order doesn't matter
 for matching; job names and build directories use the tags in the
 order they're written.
 
@@ -37,6 +37,8 @@ They mark variants that need a special host or toolchain. So:
 | `ruby ci/run.rb cmake msvc`  | `cmake msvc opt`, `cmake msvc dbg`    |
 | `ruby ci/run.rb mingw gcc`   | `cmake mingw gcc opt`, `... dbg`      |
 | `ruby ci/run.rb dbg`         | `cmake dbg`                           |
+| `ruby ci/run.rb bazel`       | `bazel opt`, `bazel fastbuild`        |
+| `ruby ci/run.rb bazel msvc`  | `bazel msvc opt`, `... fastbuild`     |
 
 A config's full tag set must select only that config. `gen.rb`
 refuses to generate anything otherwise, with an error naming the two
@@ -66,6 +68,15 @@ Things to know:
   itself has been configured. Run `make distclean` in the source
   directory first (or use a separate checkout/worktree).
 - `run.rb` runs `./autogen.sh` only if `configure` doesn't exist yet.
+- Bazel configs need `bazel` or `bazelisk` in PATH (`BAZEL` overrides).
+  For them, `configure` in `configs.cue` holds bazel flags, and
+  `--compilation_mode` (`opt` or `fastbuild`) comes from there. Bazel
+  builds in its own output tree, not in `ci-build/`; only the test logs
+  are copied there. On Windows, bazel finds MSVC on its own, so
+  `msvc-env.rb` isn't involved. Of the tests, only `tcmalloc_test`
+  builds there (the rest need the debug allocator).
+  `bazel msvc override` links with `windows_mode=override` and the
+  static CRT instead of patching the CRT at run time.
 - The runner isn't passed to `run.rb`: picking configs that make sense
   for your machine is up to you. On Windows, from a shell where ruby,
   cmake and ninja are available: `ruby ci\run.rb cmake msvc`. MinGW

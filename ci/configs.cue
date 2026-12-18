@@ -23,7 +23,7 @@ _autotoolsChecks: [
 // Tags that a config only matches when the query names them; for
 // variants needing a special host/toolchain, or variants of another
 // config. See optInTags in workflow.cue.
-optInTags: ["i386", "msvc", "mingw", "clang", "lto", "O0"]
+optInTags: ["bazel", "override", "i386", "msvc", "mingw", "clang", "lto", "O0"]
 
 configs: [
 	{
@@ -107,6 +107,35 @@ configs: [
 			"-DCMAKE_BUILD_TYPE=\(_msvcBuildType[o])",
 			"-DGPERFTOOLS_BUILD_HEAP_PROFILER=OFF",
 			"-DGPERFTOOLS_BUILD_MINIMAL=ON",
+		]
+	},
+	// Bazel. "configure" holds extra bazel flags. The -arm runner
+	// matters for aw-backtrace on aarch64, as with autotools.
+	for o in ["opt", "fastbuild"] {
+		tags: ["bazel", o]
+		sys: "bazel"
+		runners: ["ubuntu-latest", "ubuntu-24.04-arm"]
+		configure: ["--compilation_mode=\(o)"]
+	},
+	for o in ["opt", "fastbuild"] {
+		tags: ["bazel", "msvc", o]
+		sys:  "bazel"
+		msvc: true
+		runners: ["windows-latest"]
+		configure: ["--compilation_mode=\(o)"]
+	},
+	// Windows: replace malloc at link time instead of patching the
+	// CRT at run time (the default). Needs the static CRT. See
+	// README_windows.txt.
+	for o in ["opt", "fastbuild"] {
+		tags: ["bazel", "msvc", "override", o]
+		sys:  "bazel"
+		msvc: true
+		runners: ["windows-latest"]
+		configure: [
+			"--compilation_mode=\(o)",
+			"--@gperftools//:windows_mode=override",
+			"--features=static_link_msvcrt",
 		]
 	},
 	// MinGW, both gcc and clang. The latter (with libc++) has native

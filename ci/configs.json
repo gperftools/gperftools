@@ -1,5 +1,7 @@
 {
     "optInTags": [
+        "bazel",
+        "override",
         "i386",
         "msvc",
         "mingw",
@@ -263,6 +265,144 @@
             ],
             "msys2": "",
             "builddir": "ci-build/cmake_msvc_dbg"
+        },
+        {
+            "tags": [
+                "bazel",
+                "opt"
+            ],
+            "sys": "bazel",
+            "runners": [
+                "ubuntu-latest",
+                "ubuntu-24.04-arm"
+            ],
+            "configure": [
+                "--compilation_mode=opt"
+            ],
+            "env": {},
+            "apt": [],
+            "expect": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "msvc": false,
+            "msys2": "",
+            "builddir": "ci-build/bazel_opt"
+        },
+        {
+            "tags": [
+                "bazel",
+                "fastbuild"
+            ],
+            "sys": "bazel",
+            "runners": [
+                "ubuntu-latest",
+                "ubuntu-24.04-arm"
+            ],
+            "configure": [
+                "--compilation_mode=fastbuild"
+            ],
+            "env": {},
+            "apt": [],
+            "expect": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "msvc": false,
+            "msys2": "",
+            "builddir": "ci-build/bazel_fastbuild"
+        },
+        {
+            "tags": [
+                "bazel",
+                "msvc",
+                "opt"
+            ],
+            "sys": "bazel",
+            "apt": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "configure": [
+                "--compilation_mode=opt"
+            ],
+            "env": {},
+            "expect": [],
+            "msvc": true,
+            "runners": [
+                "windows-latest"
+            ],
+            "msys2": "",
+            "builddir": "ci-build/bazel_msvc_opt"
+        },
+        {
+            "tags": [
+                "bazel",
+                "msvc",
+                "fastbuild"
+            ],
+            "sys": "bazel",
+            "apt": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "configure": [
+                "--compilation_mode=fastbuild"
+            ],
+            "env": {},
+            "expect": [],
+            "msvc": true,
+            "runners": [
+                "windows-latest"
+            ],
+            "msys2": "",
+            "builddir": "ci-build/bazel_msvc_fastbuild"
+        },
+        {
+            "tags": [
+                "bazel",
+                "msvc",
+                "override",
+                "opt"
+            ],
+            "sys": "bazel",
+            "apt": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "configure": [
+                "--compilation_mode=opt",
+                "--@gperftools//:windows_mode=override",
+                "--features=static_link_msvcrt"
+            ],
+            "env": {},
+            "expect": [],
+            "msvc": true,
+            "runners": [
+                "windows-latest"
+            ],
+            "msys2": "",
+            "builddir": "ci-build/bazel_msvc_override_opt"
+        },
+        {
+            "tags": [
+                "bazel",
+                "msvc",
+                "override",
+                "fastbuild"
+            ],
+            "sys": "bazel",
+            "apt": [],
+            "ccache": false,
+            "ccacheCompilers": [],
+            "configure": [
+                "--compilation_mode=fastbuild",
+                "--@gperftools//:windows_mode=override",
+                "--features=static_link_msvcrt"
+            ],
+            "env": {},
+            "expect": [],
+            "msvc": true,
+            "runners": [
+                "windows-latest"
+            ],
+            "msys2": "",
+            "builddir": "ci-build/bazel_msvc_override_fastbuild"
         },
         {
             "tags": [
