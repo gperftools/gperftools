@@ -144,7 +144,7 @@ int _query_new_mode() { return tc_query_new_mode(); }
 
 }  // extern "C"
 
-#ifndef NDEBUG
+#ifdef _DEBUG
 #undef malloc
 #undef free
 #undef calloc
@@ -159,4 +159,4 @@ extern "C" void* _malloc_dbg(size_t size, int, const char*, int) { return malloc
 extern "C" void _free_dbg(void* ptr, int) { free(ptr); }
 
 extern "C" void* _calloc_dbg(size_t n, size_t size, int, const char*, int) { return calloc(n, size); }
-#endif  // NDEBUG
+#endif  // _DEBUG
