@@ -150,11 +150,6 @@
 #  endif
 #endif
 
-/* Define if this is Linux that has SIGEV_THREAD_ID */
-#if __linux__
-#define HAVE_LINUX_SIGEV_THREAD_ID 1
-#endif
-
 /* Define to 1 if you have the <malloc.h> header file. */
 #if defined __has_include
 #  if __has_include(<malloc.h>)

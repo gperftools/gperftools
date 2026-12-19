@@ -45,7 +45,7 @@
 
 #include <list>
 
-#if HAVE_LINUX_SIGEV_THREAD_ID
+#if __linux__
 #include <pthread.h>
 // for timer_{create,settime} and associated typedefs & constants
 #include <time.h>
@@ -69,7 +69,7 @@
 // See https://sourceware.org/bugzilla/show_bug.cgi?id=27417 and
 // https://bugzilla.kernel.org/show_bug.cgi?id=200081
 //
-#if __linux__ && HAVE_LINUX_SIGEV_THREAD_ID && !defined(sigev_notify_thread_id)
+#if __linux__ && !defined(sigev_notify_thread_id)
 #define sigev_notify_thread_id _sigev_un._tid
 #endif
 
@@ -163,10 +163,10 @@ class ProfileHandler {
   // Is profiling allowed at all?
   bool allowed_;
 
-  // Must be false if HAVE_LINUX_SIGEV_THREAD_ID is not defined.
+  // Must be false if not on Linux.
   bool per_thread_timer_enabled_;
 
-#if HAVE_LINUX_SIGEV_THREAD_ID
+#if __linux__
   // this is used to destroy per-thread profiling timers on thread
   // termination
   tcmalloc::TlsKey thread_timer_key;
@@ -225,14 +225,14 @@ const int32_t ProfileHandler::kDefaultFrequency;
 // which will cause the non-definition to resolve to nullptr.  We can then check
 // for nullptr or not in Instance.
 extern "C" {
-#if HAVE_LINUX_SIGEV_THREAD_ID
+#if __linux__
 int timer_create(clockid_t clockid, struct sigevent* evp, timer_t* timerid) ATTRIBUTE_WEAK;
 int timer_delete(timer_t timerid) ATTRIBUTE_WEAK;
 int timer_settime(timer_t timerid, int flags, const struct itimerspec* value, struct itimerspec* ovalue) ATTRIBUTE_WEAK;
 #endif
 }
 
-#if HAVE_LINUX_SIGEV_THREAD_ID
+#if __linux__
 
 struct timer_id_holder {
   timer_t timerid;
@@ -326,7 +326,7 @@ ProfileHandler::ProfileHandler()
     return;
   }
 
-#if HAVE_LINUX_SIGEV_THREAD_ID
+#if __linux__
   // Do this early because we might be overriding signal number.
 
   const char* per_thread = tcmalloc::GetEnv("CPUPROFILE_PER_THREAD_TIMERS");
@@ -367,7 +367,7 @@ ProfileHandler::ProfileHandler()
 
 ProfileHandler::~ProfileHandler() {
   Reset();
-#if HAVE_LINUX_SIGEV_THREAD_ID
+#if __linux__
   if (per_thread_timer_enabled_) {
     pthread_key_delete(thread_timer_key);
   }
@@ -382,7 +382,7 @@ void ProfileHandler::RegisterThread() {
   }
 
   // Record the thread identifier and start the timer if profiling is on.
-#if HAVE_LINUX_SIGEV_THREAD_ID
+#if __linux__
   if (per_thread_timer_enabled_) {
     StartLinuxThreadTimer(timer_type_, signal_number_, frequency_, thread_timer_key);
     return;

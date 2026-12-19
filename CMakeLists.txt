@@ -392,14 +392,6 @@ link_libraries(Threads::Threads)
 
 check_variable_exists("program_invocation_name" HAVE_PROGRAM_INVOCATION_NAME)
 
-if(LINUX)
-  check_c_source_compiles("
-    #include <signal.h>
-    #include <time.h>
-    int main() { return SIGEV_THREAD_ID || CLOCK_THREAD_CPUTIME_ID; }"
-    HAVE_LINUX_SIGEV_THREAD_ID)
-endif()
-
 # Disable large allocation report by default.
 option(GPERFTOOLS_ENABLE_LARGE_ALLOC_REPORT
       "Report very large allocations to stderr"

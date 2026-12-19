@@ -59,9 +59,6 @@
 
 #cmakedefine USE_LIBUNWIND
 
-/* Define if this is Linux that has SIGEV_THREAD_ID */
-#cmakedefine01 HAVE_LINUX_SIGEV_THREAD_ID
-
 /* Define to 1 if you have the <malloc.h> header file. */
 #cmakedefine HAVE_MALLOC_H
 

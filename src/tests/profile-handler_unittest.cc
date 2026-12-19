@@ -186,7 +186,7 @@ class ProfileHandlerTest : public ::testing::Test {
   static void SetUpTestCase() {
     timer_type_ = (getenv("CPUPROFILE_REALTIME") ? ITIMER_REAL : ITIMER_PROF);
 
-#if HAVE_LINUX_SIGEV_THREAD_ID
+#if __linux__
     linux_per_thread_timers_mode_ = (getenv("CPUPROFILE_PER_THREAD_TIMERS") != nullptr);
     const char* signal_number = getenv("CPUPROFILE_TIMER_SIGNAL");
     if (signal_number) {
