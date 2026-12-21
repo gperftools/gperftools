@@ -91,10 +91,10 @@ void* pvalloc(size_t s) { return tc_pvalloc(s); }
 int posix_memalign(void** r, size_t a, size_t s) { return tc_posix_memalign(r, a, s); }
 void malloc_stats(void) { tc_malloc_stats(); }
 int mallopt(int cmd, int v) { return tc_mallopt(cmd, v); }
-#ifdef HAVE_STRUCT_MALLINFO
+#if GPERFTOOLS_HAS_MALLINFO
 struct mallinfo mallinfo(void) { return tc_mallinfo(); }
 #endif
-#ifdef HAVE_STRUCT_MALLINFO2
+#if GPERFTOOLS_HAS_MALLINFO2
 struct mallinfo2 mallinfo2(void) { return tc_mallinfo2(); }
 #endif
 size_t malloc_size(void* p) { return tc_malloc_size(p); }

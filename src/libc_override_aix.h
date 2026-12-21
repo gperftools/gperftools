@@ -48,10 +48,10 @@ void* __realloc__(void* ptr, size_t size) __THROW ALIAS(tc_realloc);
 void* __calloc__(size_t n, size_t size) __THROW ALIAS(tc_calloc);
 int __posix_memalign__(void** r, size_t a, size_t s) __THROW ALIAS(tc_posix_memalign);
 int __mallopt__(int cmd, int value) __THROW ALIAS(tc_mallopt);
-#ifdef HAVE_STRUCT_MALLINFO
+#if GPERFTOOLS_HAS_MALLINFO
 struct mallinfo __mallinfo__(void) __THROW ALIAS(tc_mallinfo);
 #endif
-#ifdef HAVE_STRUCT_MALLINFO2
+#if GPERFTOOLS_HAS_MALLINFO2
 struct mallinfo2 __mallinfo2__(void) __THROW ALIAS(tc_mallinfo2);
 #endif
 void __malloc_init__(void) { tc_free(tc_malloc(1)); }

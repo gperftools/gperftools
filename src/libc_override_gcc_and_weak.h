@@ -109,10 +109,10 @@ int mallopt(int, intptr_t) ALIAS(tc_mallopt);
 #else
 int mallopt(int cmd, int value) __THROW ALIAS(tc_mallopt);
 #endif
-#ifdef HAVE_STRUCT_MALLINFO
+#if GPERFTOOLS_HAS_MALLINFO
 struct mallinfo mallinfo(void) __THROW ALIAS(tc_mallinfo);
 #endif
-#ifdef HAVE_STRUCT_MALLINFO2
+#if GPERFTOOLS_HAS_MALLINFO2
 struct mallinfo2 mallinfo2(void) __THROW ALIAS(tc_mallinfo2);
 #endif
 size_t malloc_size(void* p) __THROW ALIAS(tc_malloc_size);

@@ -37,17 +37,6 @@
 #include <fcntl.h>
 #endif
 #include <inttypes.h>
-// We only need malloc.h for structs mallinfo and mallinfo2.
-#if defined(HAVE_STRUCT_MALLINFO) || defined(HAVE_STRUCT_MALLINFO2)
-// Malloc can be in several places on older versions of OS X.
-#if defined(HAVE_MALLOC_H)
-#include <malloc.h>
-#elif defined(HAVE_MALLOC_MALLOC_H)
-#include <malloc/malloc.h>
-#elif defined(HAVE_SYS_MALLOC_H)
-#include <sys/malloc.h>
-#endif
-#endif
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
