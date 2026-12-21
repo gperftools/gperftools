@@ -37,8 +37,6 @@
 #include "config.h"
 #include "profile-handler.h"
 
-#if !(defined(__CYGWIN__) || defined(__CYGWIN32__))
-
 #include <stdio.h>
 #include <errno.h>
 #include <sys/time.h>
@@ -543,23 +541,3 @@ void ProfileHandlerUnregisterCallback(ProfileHandlerToken* token) {
 void ProfileHandlerReset() { return ProfileHandler::Instance()->Reset(); }
 
 void ProfileHandlerGetState(ProfileHandlerState* state) { ProfileHandler::Instance()->GetState(state); }
-
-#else  // OS_CYGWIN
-
-// ITIMER_PROF doesn't work under cygwin.  ITIMER_REAL is available, but doesn't
-// work as well for profiling, and also interferes with alarm().  Because of
-// these issues, unless a specific need is identified, profiler support is
-// disabled under Cygwin.
-void ProfileHandlerRegisterThread() {}
-
-ProfileHandlerToken* ProfileHandlerRegisterCallback(ProfileHandlerCallback callback, void* callback_arg) {
-  return nullptr;
-}
-
-void ProfileHandlerUnregisterCallback(ProfileHandlerToken* token) {}
-
-void ProfileHandlerReset() {}
-
-void ProfileHandlerGetState(ProfileHandlerState* state) {}
-
-#endif  // OS_CYGWIN

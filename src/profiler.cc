@@ -48,9 +48,6 @@
 #include <sys/ucontext.h>
 #elif HAVE_UCONTEXT_H
 #include <ucontext.h>
-#elif defined(HAVE_CYGWIN_SIGNAL_H)
-#include <cygwin/signal.h>
-typedef ucontext ucontext_t;
 #else
 typedef int ucontext_t;  // just to quiet the compiler, mostly
 #endif
@@ -342,8 +339,6 @@ ATTRIBUTE_NOINLINE void CpuProfiler::prof_handler(int sig, siginfo_t*,
   }
 }
 
-#if !(defined(__CYGWIN__) || defined(__CYGWIN32__))
-
 extern "C" PERFTOOLS_DLL_DECL void ProfilerRegisterThread() { ProfileHandlerRegisterThread(); }
 
 extern "C" PERFTOOLS_DLL_DECL void ProfilerFlush() { CpuProfiler::instance_.FlushTable(); }
@@ -367,23 +362,6 @@ extern "C" PERFTOOLS_DLL_DECL void ProfilerGetCurrentState(ProfilerState* state)
 extern "C" PERFTOOLS_DLL_DECL int ProfilerGetStackTrace(void** result, int max_depth, int skip_count, const void* uc) {
   return GetStackTraceWithContext(result, max_depth, skip_count, uc);
 }
-
-#else  // OS_CYGWIN
-
-// ITIMER_PROF doesn't work under cygwin.  ITIMER_REAL is available, but doesn't
-// work as well for profiling, and also interferes with alarm().  Because of
-// these issues, unless a specific need is identified, profiler support is
-// disabled under Cygwin.
-extern "C" void ProfilerRegisterThread() {}
-extern "C" void ProfilerFlush() {}
-extern "C" int ProfilingIsEnabledForAllThreads() { return 0; }
-extern "C" int ProfilerStart(const char* fname) { return 0; }
-extern "C" int ProfilerStartWithOptions(const char* fname, const ProfilerOptions* options) { return 0; }
-extern "C" void ProfilerStop() {}
-extern "C" void ProfilerGetCurrentState(ProfilerState* state) { memset(state, 0, sizeof(*state)); }
-extern "C" int ProfilerGetStackTrace(void** result, int max_depth, int skip_count, const void* uc) { return 0; }
-
-#endif  // OS_CYGWIN
 
 // DEPRECATED routines
 extern "C" PERFTOOLS_DLL_DECL void ProfilerEnable() {}

@@ -164,9 +164,9 @@
 #define HAVE_GST_instrument
 #endif
 
-// The Windows case -- probably cygwin and mingw will use one of the
-// x86-includes above, but if not, we can fall back to windows intrinsics.
-#if defined(_WIN32) || defined(__CYGWIN__) || defined(__CYGWIN32__) || defined(__MINGW32__)
+// The Windows case -- mingw may use one of the x86-includes above,
+// but if not, we can fall back to windows intrinsics.
+#if defined(_WIN32) || defined(__MINGW32__)
 #define STACKTRACE_INL_HEADER "stacktrace_win32-inl.h"
 #define GST_SUFFIX win32
 #include "stacktrace_impl_setup-inl.h"

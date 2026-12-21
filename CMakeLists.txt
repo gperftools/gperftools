@@ -72,8 +72,6 @@ set(DEFAULT_TCMALLOC_ALIGNMENT 16)
 if(MINGW OR MSVC)
   set(DEFAULT_BUILD_MINIMAL ON)
   set(DEFAULT_BUILD_DEBUGALLOC OFF)
-elseif(CYGWIN)
-  set(DEFAULT_BUILD_CPU_PROFILER OFF)
 endif()
 
 include(CheckCCompilerFlag)
@@ -259,7 +257,6 @@ check_include_file("sys/cdefs.h" HAVE_SYS_CDEFS_H) # Where glibc defines __THROW
 
 check_include_file("sys/ucontext.h" HAVE_SYS_UCONTEXT_H)
 check_include_file("ucontext.h" HAVE_UCONTEXT_H)
-check_include_file("cygwin/signal.h" HAVE_CYGWIN_SIGNAL_H) # ucontext on cywgin
 check_include_file("asm/ptrace.h" HAVE_ASM_PTRACE_H) # get ptrace macros, e.g. PT_NIP
 
 check_include_file("unistd.h" HAVE_UNISTD_H)

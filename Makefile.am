@@ -36,7 +36,7 @@ AM_CXXFLAGS += -Wthread-safety
 endif ENABLE_W_THREAD_SAFETY
 
 # The -no-undefined flag allows libtool to generate shared libraries for
-# Cygwin and MinGW.
+# MinGW.
 AM_LDFLAGS = -no-undefined $(NANOSLEEP_LIBS) $(PTHREAD_LIBS)
 
 # respect --enable-frame-pointers regardless of architecture

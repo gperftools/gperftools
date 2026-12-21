@@ -41,9 +41,6 @@
 #include <fcntl.h>  // for open()
 #ifdef HAVE_GLOB_H
 #include <glob.h>
-#ifndef GLOB_NOMATCH  // true on some old cygwins
-#define GLOB_NOMATCH 0
-#endif
 #endif
 #include <inttypes.h>  // for PRIxPTR
 #ifdef HAVE_POLL_H

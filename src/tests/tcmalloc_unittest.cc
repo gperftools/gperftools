@@ -68,7 +68,7 @@
 #include <fcntl.h>  // for open; used with mmap-hook test
 #endif
 #ifdef HAVE_MALLOC_H
-#include <malloc.h>  // defines pvalloc/etc on cygwin
+#include <malloc.h>
 #endif
 #include <assert.h>
 

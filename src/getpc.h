@@ -59,9 +59,6 @@
 #include <sys/ucontext.h>
 #elif HAVE_UCONTEXT_H
 #include <ucontext.h>  // for ucontext_t (and also mcontext_t)
-#elif defined(HAVE_CYGWIN_SIGNAL_H)
-#include <cygwin/signal.h>
-typedef ucontext ucontext_t;
 #endif
 
 namespace tcmalloc {

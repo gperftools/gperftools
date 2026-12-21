@@ -47,7 +47,6 @@ need_nanosleep=yes   # Used later, to decide if to run ACX_NANOSLEEP
 case "$host" in
    *-mingw*) default_enable_minimal=yes; default_enable_debugalloc=no;
              need_nanosleep=no;;
-   *-cygwin*) default_enable_cpu_profiler=no;;
 esac
 
 # Currently only backtrace works on s390 and OSX.
@@ -254,7 +253,6 @@ AC_CHECK_HEADERS(sys/cdefs.h)   # Where glibc defines __THROW
 
 AC_CHECK_HEADERS(sys/ucontext.h)
 AC_CHECK_HEADERS(ucontext.h)
-AC_CHECK_HEADERS(cygwin/signal.h)        # ucontext on cywgin
 AC_CHECK_HEADERS(asm/ptrace.h)           # get ptrace macros, e.g. PT_NIP
 
 REGEX_LIBS=
@@ -487,10 +485,10 @@ AS_IF([test "x$ac_cv_header_execinfo_h" = xyes],
 AC_SUBST(STACKTRACE_UNITTEST_LIBS)
 
 # Hidden visibility is on by default, except on PE targets
-# (mingw/cygwin/msys) where symbol visibility isn't a thing.
+# (mingw/msys) where symbol visibility isn't a thing.
 default_enable_visibility=yes
 case "$host" in
-   *-mingw*|*-cygwin*|*-msys*) default_enable_visibility=no;;
+   *-mingw*|*-msys*) default_enable_visibility=no;;
 esac
 
 AC_ARG_ENABLE([hidden-visibility],

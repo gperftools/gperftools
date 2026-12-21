@@ -32,7 +32,7 @@
 
 #include "base/getenv.h"
 
-#if (defined(_WIN32) || defined(__MINGW32__)) && !defined(__CYGWIN__) && !defined(__CYGWIN32)
+#if defined(_WIN32) || defined(__MINGW32__)
 #define PLATFORM_WINDOWS 1
 #endif
 

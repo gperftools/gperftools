@@ -39,7 +39,7 @@ DEFINE_int32(verbose, EnvToInt("PERFTOOLS_VERBOSE", 0),
              "Set to numbers >0 for more verbose output, or <0 for less.  "
              "--verbose == -4 means we log fatal errors only.");
 
-#if defined(_WIN32) || defined(__CYGWIN__) || defined(__CYGWIN32__)
+#ifdef _WIN32
 
 // While windows does have a POSIX-compatible API
 // (_open/_write/_close), it acquires memory.  Using this lower-level
@@ -67,7 +67,7 @@ void RawWrite(RawFD handle, const char* buf, size_t len) {
 
 void RawClose(RawFD handle) { CloseHandle(handle); }
 
-#else  // _WIN32 || __CYGWIN__ || __CYGWIN32__
+#else  // _WIN32
 
 #ifdef HAVE_SYS_TYPES_H
 #include <sys/types.h>
@@ -98,4 +98,4 @@ void RawWrite(RawFD fd, const char* buf, size_t len) {
 
 void RawClose(RawFD fd) { close(fd); }
 
-#endif  // _WIN32 || __CYGWIN__ || __CYGWIN32__
+#endif  // _WIN32
