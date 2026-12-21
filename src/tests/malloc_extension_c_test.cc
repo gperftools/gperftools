@@ -44,15 +44,20 @@
 #include <stdlib.h>
 #include <stddef.h> /* for size_t */
 
+#include "testing_portal.h"
+
 #include "gtest/gtest.h"
 
 static int g_new_hook_calls = 0;
 static int g_delete_hook_calls = 0;
+static int g_new_hook_stack_depth = -1;
 
 void TestNewHook(const void* ptr, size_t size) {
   void* result[5];
 
-  ASSERT_LE(MallocHook_GetCallerStackTrace(result, sizeof(result) / sizeof(*result), 0), 2);
+  // Note, we don't assert here, since failing assertion allocates
+  // memory, which recurses back into this hook.
+  g_new_hook_stack_depth = MallocHook_GetCallerStackTrace(result, sizeof(result) / sizeof(*result), 0);
 
   g_new_hook_calls++;
 }
@@ -75,6 +80,12 @@ TEST(TestMalloc, Hook) {
   free(forced_malloc(20));
   ASSERT_EQ(g_new_hook_calls, 2);
   ASSERT_EQ(g_delete_hook_calls, 2);
+  if (tcmalloc::TestingPortal::Get()->HaveBacktraces()) {
+    // Should have at least this test and its caller.
+    ASSERT_GE(g_new_hook_stack_depth, 2);
+  } else {
+    ASSERT_EQ(g_new_hook_stack_depth, 0);
+  }
   ASSERT_TRUE(MallocHook_RemoveNewHook(&TestNewHook));
 
   ASSERT_TRUE(MallocHook_RemoveDeleteHook(&TestDeleteHook));
