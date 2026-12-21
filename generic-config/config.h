@@ -29,250 +29,123 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-// Note, this is somewhat "poor man's" equivalent of config.h that is
-// normally produced by autotools. It detects features at compile
-// time, so it is easier to integrate with stuff like bazel, but it
-// supports fewer platforms. As of this writing it is tested on modern
-// GNU/Linux and Windows (MSVC).
+// Compile-time equivalent of autotools's config.h, shared by CMake
+// and Bazel builds. Detects platform headers and compiler features at
+// compile time instead of running configure probes. Build-time
+// options (USE_LIBUNWIND, BUILD_WITH_AW_BACKTRACE, HAVE_DECL_BACKTRACE,
+// ENABLE_AGGRESSIVE_DECOMMIT_BY_DEFAULT, ENABLE_LARGE_ALLOC_REPORT,
+// PREFER_LIBGCC_UNWINDER, TCMALLOC_ALIGN_8BYTES,
+// TCMALLOC_PAGE_SIZE_SHIFT, TCMALLOC_DISABLE_SIZED_DELETE,
+// PERFTOOLS_IS_A_DLL, PACKAGE_VERSION) are passed via -D by the build
+// system as needed.
 #ifndef GPERFTOOLS_CONFIG_H_
 #define GPERFTOOLS_CONFIG_H_
 
-/* enable aggressive decommit by default */
-/* #undef ENABLE_AGGRESSIVE_DECOMMIT_BY_DEFAULT */
+// Include <features.h> first so __GLIBC__ is defined for checks below.
+#if __has_include(<features.h>)
+#define HAVE_FEATURES_H 1
+#include <features.h>
+#endif
 
-/* report large allocation */
-/* #undef ENABLE_LARGE_ALLOC_REPORT */
-
-/* Sized delete operators trust passed size */
+// Sized delete operators trust passed size (define
+// TCMALLOC_DISABLE_SIZED_DELETE to turn off).
+#ifndef TCMALLOC_DISABLE_SIZED_DELETE
 #define ENABLE_SIZED_DELETE 1
-
-/* Define to 1 if you have the <asm/ptrace.h> header file. */
-#if defined __has_include
-#  if __has_include(<asm/ptrace.h>)
-#    define HAVE_ASM_PTRACE_H 1
-#  endif
 #endif
 
-/* Whether <cxxabi.h> contains __cxxabiv1::__cxa_demangle */
-#ifdef __GNUC__
-#define HAVE_CXA_DEMANGLE 1
+// Standard/platform headers.
+#if __has_include(<asm/ptrace.h>)
+#define HAVE_ASM_PTRACE_H 1
+#endif
+#if __has_include(<execinfo.h>)
+#define HAVE_EXECINFO_H 1
+#endif
+#if __has_include(<fcntl.h>)
+#define HAVE_FCNTL_H 1
+#endif
+#if __has_include(<glob.h>)
+#define HAVE_GLOB_H 1
+#endif
+#if __has_include(<malloc.h>)
+#define HAVE_MALLOC_H 1
+#endif
+#if __has_include(<sched.h>)
+#define HAVE_SCHED_H 1
+#endif
+#if __has_include(<sys/cdefs.h>)
+#define HAVE_SYS_CDEFS_H 1
+#endif
+#if __has_include(<sys/syscall.h>)
+#define HAVE_SYS_SYSCALL_H 1
+#endif
+#if __has_include(<sys/types.h>)
+#define HAVE_SYS_TYPES_H 1
+#endif
+#if __has_include(<sys/ucontext.h>)
+#define HAVE_SYS_UCONTEXT_H 1
+#endif
+#if __has_include(<ucontext.h>)
+#define HAVE_UCONTEXT_H 1
+#endif
+#if __has_include(<unistd.h>) && !defined(_WIN32)
+#define HAVE_UNISTD_H 1
 #endif
 
-/* Define to 1 if you have the declaration of 'backtrace', and to 0 if you
-   don't. */
-/* #undef HAVE_DECL_BACKTRACE */
-
-/* Define to 1 if you have the declaration of 'backtrace_symbols', and to 0 if
-   you don't. */
-// #undef HAVE_DECL_BACKTRACE_SYMBOLS 1
-
-/* Define to 1 if you have the declaration of 'memalign', and to 0 if you
-   don't. */
-// memalign is legacy API. BSDs have already removed it.
-#if __linux__
-#define HAVE_DECL_MEMALIGN 1
-#endif
-
-/* Define to 1 if you have the declaration of 'posix_memalign', and to 0 if
-   you don't. */
-// We keep it simple for generic config.h and assume anything
-// non-windows is modern enough.
+// Assume any non-Windows OS is modern enough for mmap and posix_memalign.
 #ifndef _WIN32
+#define HAVE_MMAP 1
 #define HAVE_DECL_POSIX_MEMALIGN 1
 #endif
 
-/* Define to 1 if you have the declaration of 'pvalloc', and to 0 if you
-   don't. */
-#if __linux__
-// same as memalign above.
-#define HAVE_DECL_PVALLOC 1
-#endif
-
-
-/* Define to 1 if you have the declaration of 'valloc', and to 0 if you don't.
-   */
-#if __linux__
-// same as memalign above
+// Legacy allocation APIs (memalign, valloc, pvalloc), sbrk, and
+// program_invocation_name. On non-glibc systems (BSDs, macOS, musl,
+// Android) some or all are omitted; leaving HAVE_DECL_* unset lets
+// tcmalloc_internal.h provide matching extern "C" declarations, and
+// mmap is used instead of sbrk.
+#if defined(__GLIBC__)
+#define HAVE_DECL_MEMALIGN 1
 #define HAVE_DECL_VALLOC 1
-#endif
-
-/* Define to 1 if you have the <dlfcn.h> header file. */
-#if defined __has_include
-#  if __has_include(<dlfcn.h>)
-#    define HAVE_DLFCN_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <execinfo.h> header file. */
-#if defined __has_include
-#  if __has_include(<execinfo.h>)
-#    define HAVE_EXECINFO_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <fcntl.h> header file. */
-#if defined __has_include
-#  if __has_include(<fcntl.h>)
-#    define HAVE_FCNTL_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <features.h> header file. */
-#if defined __has_include
-#  if __has_include(<features.h>)
-#    include <features.h> // for __GLIBC__ define below and elsewhere
-#  endif
-#endif
-
-/* Define to 1 if you have the 'geteuid' function. */
-#ifndef _WIN32
-#define HAVE_GETEUID 1
-#endif
-
-/* Define to 1 if you have the <glob.h> header file. */
-#if defined __has_include
-#  if __has_include(<glob.h>)
-#    define HAVE_GLOB_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <inttypes.h> header file. */
-#if defined __has_include
-#  if __has_include(<inttypes.h>)
-#    define HAVE_INTTYPES_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <libunwind.h> header file. */
-#if defined __has_include
-#  if __has_include(<libunwind.h>)
-#    define HAVE_LIBUNWIND_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <malloc.h> header file. */
-#if defined __has_include
-#  if __has_include(<malloc.h>)
-#    define HAVE_MALLOC_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have a working `mmap' system call. */
-#ifndef _WIN32
-#define HAVE_MMAP 1
-#endif
-
-/* define if libc has program_invocation_name */
-#if __linux__
+#define HAVE_DECL_PVALLOC 1
 #define HAVE_PROGRAM_INVOCATION_NAME 1
-#endif
-
-/* Define to 1 if you have the 'sbrk' function. */
-#if __linux__
-// Some BSDs already started removing sbrk. So we keep it simple for
-// now.
 #define HAVE_SBRK 1
 #endif
 
-/* Define to 1 if you have the <sched.h> header file. */
-#if defined __has_include
-#  if __has_include(<sched.h>)
-#    define HAVE_SCHED_H 1
-#  endif
+#ifdef __GNUC__
+#define HAVE___ATTRIBUTE__ 1
+#define HAVE___ATTRIBUTE__ALIGNED_FN 1
+
+#if __has_include(<cxxabi.h>)
+#define HAVE_CXA_DEMANGLE 1
 #endif
 
-
-/* Define to 1 if you have the <sys/cdefs.h> header file. */
-#if defined __has_include
-#  if __has_include(<sys/cdefs.h>)
-#    define HAVE_SYS_CDEFS_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <sys/stat.h> header file. */
-#if defined __has_include
-#  if __has_include(<sys/stat.h>)
-#    define HAVE_SYS_STAT_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <sys/syscall.h> header file. */
-#if defined __has_include
-#  if __has_include(<sys/syscall.h>)
-#    define HAVE_SYS_SYSCALL_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <sys/types.h> header file. */
-#if defined __has_include
-#  if __has_include(<sys/types.h>)
-#    define HAVE_SYS_TYPES_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <sys/ucontext.h> header file. */
-#if defined __has_include
-#  if __has_include(<sys/ucontext.h>)
-#    define HAVE_SYS_UCONTEXT_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <ucontext.h> header file. */
-#if defined __has_include
-#  if __has_include(<ucontext.h>)
-#    define HAVE_UCONTEXT_H 1
-#  endif
-#endif
-
-/* Define to 1 if you have the <unistd.h> header file. */
-#if defined __has_include
-#  if __has_include(<unistd.h>) && !defined(_WIN32)
-#    define HAVE_UNISTD_H 1
-#  endif
-#endif
-
-/* Whether <unwind.h> contains _Unwind_Backtrace */
-// Apparently both clang (even with -stdlib=libc++) and gcc have
-// Unwind_Backtrace. But we seem to be avoiding it on OSX and FreeBSD,
-// reportedly due to recursing back into malloc (see matching comment
-// in configure.ac)
-#if defined(__GNUC__) && !defined(__APPLE__) && !defined(__FreeBSD__)
+// Both clang (even with -stdlib=libc++) and gcc have _Unwind_Backtrace,
+// but we avoid it on OSX and FreeBSD because it recurses back into
+// malloc (see matching comment in configure.ac).
+#if !defined(__APPLE__) && !defined(__FreeBSD__) && !defined(_WIN32) && __has_include(<unwind.h>)
 #define HAVE_UNWIND_BACKTRACE 1
 #endif
+#endif  // __GNUC__
 
-#ifdef __GNUC__
-/* define if your compiler has __attribute__ */
-#define HAVE___ATTRIBUTE__ 1
-/* define if your compiler supports alignment of functions */
-#define HAVE___ATTRIBUTE__ALIGNED_FN 1
-#endif
-
-/* dllexport or attribute visibility */
+// dllexport/dllimport on Windows DLL builds, empty otherwise.
+// CMake defines PERFTOOLS_IS_A_DLL when building shared libraries on Windows.
 #ifndef PERFTOOLS_DLL_DECL
-#define PERFTOOLS_DLL_DECL /**/
+#if defined(_WIN32) && defined(PERFTOOLS_IS_A_DLL)
+#define PERFTOOLS_DLL_DECL __declspec(dllexport)
+#define PERFTOOLS_DLL_DECL_FOR_UNITTESTS __declspec(dllimport)
+#else
+#define PERFTOOLS_DLL_DECL
+#define PERFTOOLS_DLL_DECL_FOR_UNITTESTS
+#endif
 #endif
 
-/* if libgcc stacktrace method should be default */
-/* #undef PREFER_LIBGCC_UNWINDER */
-
-/* Define 8 bytes of allocation alignment for tcmalloc */
-/* #undef TCMALLOC_ALIGN_8BYTES */
-
-/* Define internal page size for tcmalloc as number of left bitshift */
-/* #undef TCMALLOC_PAGE_SIZE_SHIFT */
-
-/* libunwind.h was found and is working */
-//#define USE_LIBUNWIND 1
-
-/* C99 says: define this to get the PRI... macros from stdint.h */
+// C99 says: define this to get the PRI... macros from stdint.h
 #ifndef __STDC_FORMAT_MACROS
-# define __STDC_FORMAT_MACROS 1
+#define __STDC_FORMAT_MACROS 1
 #endif
-
 
 #ifdef _WIN32
 // TODO(csilvers): include windows/port.h in every relevant source file instead?
 #include "windows/port.h"
 #endif
 
-#endif  /* #ifndef GPERFTOOLS_CONFIG_H_ */
+#endif  // GPERFTOOLS_CONFIG_H_
