@@ -190,7 +190,7 @@ _genCheck: githubactions.#Job & {
 		{
 			name: "Install cue"
 			run: """
-				go install cuelang.org/go/cmd/cue@v0.17.1
+				go install cuelang.org/go/cmd/cue@v0.18.1
 				echo "PATH=$HOME/go/bin:$PATH" >> $GITHUB_ENV
 				"""
 		},
