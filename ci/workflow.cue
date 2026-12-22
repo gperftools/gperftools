@@ -102,9 +102,16 @@ _job: {
 					sudo apt-get install -y --no-install-recommends \(strings.Join(list.Concat([_autotoolsDeps, c.apt]), " "))
 					"""
 			},
-			// cmake jobs skip apt unless something is missing; the
-			// arm64 runner images aren't guaranteed to have ninja.
-			if c.sys == "cmake" && _linux {
+			if c.sys == "cmake" && _linux && len(c.apt) > 0 {
+				name: "Install dependencies"
+				run:  """
+					sudo apt-get update
+					sudo apt-get install -y --no-install-recommends \(strings.Join(list.Concat([["ninja-build", "ruby"], c.apt]), " "))
+					"""
+			},
+			// cmake jobs without extra apt deps skip apt unless something
+			// is missing; arm64 runner images aren't guaranteed to have ninja.
+			if c.sys == "cmake" && _linux && len(c.apt) == 0 {
 				name: "Ensure ninja and ruby"
 				run: """
 					command -v ninja && command -v ruby || { sudo apt-get update && sudo apt-get install -y ninja-build ruby; }

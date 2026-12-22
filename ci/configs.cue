@@ -96,6 +96,9 @@ configs: [
 		sys: "cmake"
 		runners: ["macos-latest", "ubuntu-latest", "ubuntu-24.04-arm"]
 		configure: ["-DCMAKE_BUILD_TYPE=\(_buildType[o])", "-DBUILD_SHARED_LIBS=\(_sharedLibs[o])"]
+		// Covers PkgConfig + libunwind detection, stacktrace_unittest
+		// libunwind backend, and static gperftoolsConfig.cmake export.
+		apt: ["libunwind-dev", "pkg-config"]
 		ccache: true
 	},
 	for o in ["opt", "dbg"] {

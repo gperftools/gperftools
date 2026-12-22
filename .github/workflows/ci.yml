@@ -380,8 +380,10 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@v7
-      - name: Ensure ninja and ruby
-        run: command -v ninja && command -v ruby || { sudo apt-get update && sudo apt-get install -y ninja-build ruby; }
+      - name: Install dependencies
+        run: |-
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build ruby libunwind-dev pkg-config
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -412,8 +414,10 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@v7
-      - name: Ensure ninja and ruby
-        run: command -v ninja && command -v ruby || { sudo apt-get update && sudo apt-get install -y ninja-build ruby; }
+      - name: Install dependencies
+        run: |-
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build ruby libunwind-dev pkg-config
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -474,8 +478,10 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@v7
-      - name: Ensure ninja and ruby
-        run: command -v ninja && command -v ruby || { sudo apt-get update && sudo apt-get install -y ninja-build ruby; }
+      - name: Install dependencies
+        run: |-
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build ruby libunwind-dev pkg-config
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -506,8 +512,10 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@v7
-      - name: Ensure ninja and ruby
-        run: command -v ninja && command -v ruby || { sudo apt-get update && sudo apt-get install -y ninja-build ruby; }
+      - name: Install dependencies
+        run: |-
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build ruby libunwind-dev pkg-config
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:

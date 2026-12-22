@@ -188,7 +188,10 @@
                 "-DBUILD_SHARED_LIBS=ON"
             ],
             "env": {},
-            "apt": [],
+            "apt": [
+                "libunwind-dev",
+                "pkg-config"
+            ],
             "expect": [],
             "ccache": true,
             "ccacheCompilers": [],
@@ -212,7 +215,10 @@
                 "-DBUILD_SHARED_LIBS=OFF"
             ],
             "env": {},
-            "apt": [],
+            "apt": [
+                "libunwind-dev",
+                "pkg-config"
+            ],
             "expect": [],
             "ccache": true,
             "ccacheCompilers": [],
