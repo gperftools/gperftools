@@ -33,8 +33,11 @@
 #include "gperftools/heap-checker.h"
 
 #include <assert.h>
+#include <stdio.h>
 
 #include <string>
+
+REGISTER_HEAPCHECK_CLEANUP(stub_test, { assert(!"cleanup should not run"); })
 
 #if defined __has_attribute
 #if __has_attribute(noinline)
@@ -62,12 +65,21 @@ ATTR_NOINLINE void partial() {
   std::string* leaked3 = new std::string("leaked3");
   printf("leaked3 address: %p\n", leaked3);
   HeapLeakChecker::IgnoreObject(leaked3);
+  HeapLeakChecker::UnIgnoreObject(leaked3);
   printf("leaked3: %s\n", leaked3->c_str());
 }
 
 int main() {
+  assert(!HeapLeakChecker::IsActive());
+  assert(HeapLeakChecker::GlobalChecker() == nullptr);
+  assert(HeapLeakChecker::NoGlobalLeaks());
+  HeapLeakChecker::CancelGlobalCheck();
+  HeapCleaner::RunHeapCleanups();
+
   HeapLeakChecker heap_checker("test_foo");
   printf("sizeof(HeapLeakChecker) = %zu\n", sizeof(heap_checker));
   partial();
+  assert(heap_checker.BytesLeaked() == 0);
+  assert(heap_checker.ObjectsLeaked() == 0);
   if (!heap_checker.NoLeaks()) assert(nullptr == "heap memory leak");
 }

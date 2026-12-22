@@ -43,6 +43,7 @@ ptrdiff_t HeapLeakChecker::ObjectsLeaked() const { return 0; }
 void HeapLeakChecker::UnIgnoreObject(const void* ptr) {}
 bool HeapLeakChecker::DoNoLeaks(HeapLeakChecker::ShouldSymbolize should_symbolize) { return true; }
 void HeapLeakChecker::DoIgnoreObject(const void* ptr) {}
+HeapCleaner::HeapCleaner(void_function f) {}
 void HeapCleaner::RunHeapCleanups() {}
 
 HeapLeakChecker::Disabler::Disabler() {}
