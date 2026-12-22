@@ -638,8 +638,7 @@ endif BUILD_TESTS
 
 if WITH_HEAP_PROFILER_OR_CHECKER
 
-perftoolsinclude_HEADERS += src/gperftools/heap-profiler.h \
-                            src/gperftools/heap-checker.h
+perftoolsinclude_HEADERS += src/gperftools/heap-profiler.h
 
 if BUILD_EMERGENCY_MALLOC
 EMERGENCY_MALLOC_CC = src/emergency_malloc.cc
@@ -651,11 +650,14 @@ endif !BUILD_EMERGENCY_MALLOC
 
 ### Making the library
 
+# Note: heap-checker.h is no longer installed, only kept here (and
+# distributed) for heap-checker-stub.cc ABI compatibility.
 FULL_MALLOC_SRC = $(MINIMAL_MALLOC_SRC) \
                   src/heap-profile-table.cc \
                   src/heap-profiler.cc \
                   $(EMERGENCY_MALLOC_CC) \
                   src/malloc_backtrace.cc \
+                  src/gperftools/heap-checker.h \
                   src/heap-checker-stub.cc
 
 lib_LTLIBRARIES += libtcmalloc.la
