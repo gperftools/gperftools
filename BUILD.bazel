@@ -483,19 +483,6 @@ cc_library(
     alwayslink = 1,
 )
 
-cc_library(
-    name = "single_stepper",
-    srcs = ["src/base/single_stepper.cc"],
-    hdrs = ["src/base/single_stepper.h"],
-    copts = CXXFLAGS,
-    includes = [
-        "generic-config",
-        "src",
-        "src/base",
-    ],
-    deps = [":all_headers"],
-)
-
 cc_test(
     name = "tcmalloc_test",
     srcs = [
@@ -505,7 +492,6 @@ cc_test(
     copts = CXXFLAGS,
     deps = [
         ":all_headers",
-        ":single_stepper",
         ":tcmalloc",
         "@googletest//:gtest",
     ],
@@ -522,7 +508,6 @@ cc_test(
     target_compatible_with = NON_WINDOWS,
     deps = [
         ":all_headers",
-        ":single_stepper",
         ":tcmalloc",
         "@googletest//:gtest",
     ],

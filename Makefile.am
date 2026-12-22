@@ -383,7 +383,7 @@ TESTS += tcmalloc_minimal_unittest
 tcmalloc_minimal_unittest_SOURCES = src/tests/tcmalloc_unittest.cc \
                                     src/tests/testutil.cc
 tcmalloc_minimal_unittest_LDFLAGS = $(TCMALLOC_FLAGS) $(AM_LDFLAGS)
-tcmalloc_minimal_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
+tcmalloc_minimal_unittest_CPPFLAGS = $(gtest_CPPFLAGS) -DTEST_WITH_SINGLE_STEPPER
 tcmalloc_minimal_unittest_LDADD = libtcmalloc_minimal.la libgtest.la libsingle_stepper.la
 
 # lets make sure we exerice ASSERTs in at least in statically linked
@@ -394,7 +394,7 @@ tcm_min_asserts_unittest_SOURCES = src/tests/tcmalloc_unittest.cc \
                                    $(libtcmalloc_minimal_la_SOURCES)
 tcm_min_asserts_unittest_CXXFLAGS = -DNO_TCMALLOC_SAMPLES \
                                     $(AM_CXXFLAGS)
-tcm_min_asserts_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
+tcm_min_asserts_unittest_CPPFLAGS = $(gtest_CPPFLAGS) -DTEST_WITH_SINGLE_STEPPER
 tcm_min_asserts_unittest_LDFLAGS = $(TCMALLOC_FLAGS) $(AM_LDFLAGS)
 tcm_min_asserts_unittest_LDADD = libcommon.la libgtest.la libsingle_stepper.la
 
@@ -537,7 +537,7 @@ if BUILD_TESTS
 TESTS += tcmalloc_minimal_debug_unittest
 tcmalloc_minimal_debug_unittest_SOURCES = $(tcmalloc_minimal_unittest_SOURCES)
 tcmalloc_minimal_debug_unittest_LDFLAGS = $(tcmalloc_minimal_unittest_LDFLAGS)
-tcmalloc_minimal_debug_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
+tcmalloc_minimal_debug_unittest_CPPFLAGS = $(gtest_CPPFLAGS) -DTEST_WITH_SINGLE_STEPPER
 tcmalloc_minimal_debug_unittest_LDADD = libtcmalloc_minimal_debug.la libgtest.la libsingle_stepper.la
 
 TESTS += malloc_extension_debug_test
@@ -672,7 +672,7 @@ TESTS += tcmalloc_unittest
 tcmalloc_unittest_SOURCES = src/tests/tcmalloc_unittest.cc \
                             src/tests/testutil.cc
 tcmalloc_unittest_LDFLAGS = $(TCMALLOC_FLAGS) $(AM_LDFLAGS)
-tcmalloc_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
+tcmalloc_unittest_CPPFLAGS = $(gtest_CPPFLAGS) -DTEST_WITH_SINGLE_STEPPER
 tcmalloc_unittest_LDADD = libtcmalloc.la libgtest.la libsingle_stepper.la
 
 TESTS += tcm_asserts_unittest
@@ -682,7 +682,7 @@ tcm_asserts_unittest_SOURCES = src/tests/tcmalloc_unittest.cc \
 # same cxxflags as libtcmalloc.la but without NDEBUG
 tcm_asserts_unittest_CXXFLAGS = $(AM_CXXFLAGS) \
                                 $(EMERGENCY_MALLOC_DEFINE)
-tcm_asserts_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
+tcm_asserts_unittest_CPPFLAGS = $(gtest_CPPFLAGS) -DTEST_WITH_SINGLE_STEPPER
 tcm_asserts_unittest_LDADD = libstacktrace.la liblow_level_alloc.la libcommon.la libgtest.la libsingle_stepper.la
 
 # This makes sure it's safe to link in both tcmalloc and
@@ -706,7 +706,7 @@ tcmalloc_both_unittest_SOURCES = $(tcmalloc_both_unittest_srcs)
 # --no-as-needed: make sure both libraries are really loaded (see
 # configure.ac).
 tcmalloc_both_unittest_LDFLAGS = $(tcmalloc_both_unittest_lflags) $(NO_AS_NEEDED_LDFLAGS)
-tcmalloc_both_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
+tcmalloc_both_unittest_CPPFLAGS = $(gtest_CPPFLAGS) -DTEST_WITH_SINGLE_STEPPER
 tcmalloc_both_unittest_LDADD = $(tcmalloc_both_unittest_ladd)
 endif !OSX
 
@@ -776,7 +776,7 @@ if BUILD_TESTS
 TESTS += tcmalloc_debug_unittest
 tcmalloc_debug_unittest_SOURCES = $(tcmalloc_unittest_SOURCES)
 tcmalloc_debug_unittest_LDFLAGS = $(tcmalloc_unittest_LDFLAGS)
-tcmalloc_debug_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
+tcmalloc_debug_unittest_CPPFLAGS = $(gtest_CPPFLAGS) -DTEST_WITH_SINGLE_STEPPER
 tcmalloc_debug_unittest_LDADD = libtcmalloc_debug.la libgtest.la libsingle_stepper.la
 
 if !SKIP_PPROF_TESTS
@@ -888,7 +888,7 @@ if BUILD_TESTS
 TESTS += tcmalloc_and_profiler_unittest
 tcmalloc_and_profiler_unittest_SOURCES = $(tcmalloc_both_unittest_srcs)
 tcmalloc_and_profiler_unittest_LDFLAGS = $(tcmalloc_both_unittest_lflags)
-tcmalloc_and_profiler_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
+tcmalloc_and_profiler_unittest_CPPFLAGS = $(gtest_CPPFLAGS) -DTEST_WITH_SINGLE_STEPPER
 tcmalloc_and_profiler_unittest_LDADD = libtcmalloc_and_profiler.la libgtest.la libsingle_stepper.la
 
 TESTS += tcmalloc_and_profiler_libs_test

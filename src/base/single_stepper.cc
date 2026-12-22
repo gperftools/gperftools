@@ -30,7 +30,7 @@
  */
 #include "single_stepper.h"
 
-#if __linux__ && __x86_64__ && !defined(TCMALLOC_OMIT_SINGLE_STEPPER)
+#if __linux__ && __x86_64__
 
 #include <errno.h>
 #include <sched.h>

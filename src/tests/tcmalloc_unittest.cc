@@ -88,17 +88,17 @@
 #include <thread>
 #include <vector>
 
+#if __linux__ && defined(TEST_WITH_SINGLE_STEPPER)
+// for fork testing
 #include "base/single_stepper.h"
 
-#if __linux__
-// for fork testing
 #include <errno.h>
 #include <sched.h>
 #include <semaphore.h>
 #include <unistd.h>
 
 #define HAVE_FORK_TESTING_SUPPORT
-#endif  // __linux__
+#endif  // __linux__ && TEST_WITH_SINGLE_STEPPER
 
 #include "gperftools/malloc_hook.h"
 #include "gperftools/malloc_extension.h"
