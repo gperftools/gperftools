@@ -579,5 +579,6 @@ AS_IF([test "x$enable_tests" != xyes],
       [AC_MSG_WARN([--disable-tests is passed so tests won't be built and run])])
 
 # Write generated configuration file
-AC_CONFIG_FILES([Makefile])
+AC_CONFIG_FILES([Makefile
+                 gperftoolsConfigVersion.cmake:cmake/autotools/gperftoolsConfigVersion.cmake.in])
 AC_OUTPUT

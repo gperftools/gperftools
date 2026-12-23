@@ -76,8 +76,9 @@ _uses: {
 }
 
 // The runner images already have the autotools/compiler basics; ruby
-// is listed for ci/run.rb in case an image lacks it.
-_autotoolsDeps: ["ruby"]
+// is listed for ci/run.rb in case an image lacks it. The rest
+// is for ci/consumer, which checks the installed CMake package.
+_autotoolsDeps: ["ruby", "cmake", "ninja-build", "pkg-config"]
 
 // _job turns (config, runner) into a GitHub Actions job.
 _job: {

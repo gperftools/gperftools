@@ -55,13 +55,23 @@ allocator is built in by default, except on Windows
 (GPERFTOOLS_BUILD_DEBUGALLOC), and is activated at run time by setting
 the TCMALLOC_DEBUGALLOC=1 environment variable.
 
-Installed gperftools comes with a CMake package:
+Installed gperftools comes with a CMake package (this includes
+autotools' make install, see below):
 
   find_package(gperftools REQUIRED)
   target_link_libraries(myprogram PRIVATE gperftools::tcmalloc)
 
 You can require specific components with
 find_package(gperftools REQUIRED COMPONENTS tcmalloc profiler).
+
+The autotools build (except on MinGW) installs a CMake package too, so
+the above also works with gperftools from Unix distros. That package is
+a thin wrapper around our .pc files, so it needs pkg-config. There
+gperftools::tcmalloc is libtcmalloc, or libtcmalloc_minimal if
+libtcmalloc wasn't built (--enable-minimal). Note, autotools'
+libtcmalloc doesn't include the debug allocator, so
+TCMALLOC_DEBUGALLOC has no effect on it. Link to libtcmalloc_debug if
+you need that.
 
 gperftools can also be built as part of your project via
 add_subdirectory or FetchContent:

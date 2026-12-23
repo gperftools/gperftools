@@ -59,8 +59,9 @@ with your own builds. Test logs end up there too.
 
 Things to know:
 
-- You need what the config needs: autotools or cmake + ninja, a
-  compiler, and for `i386` the i686 cross compiler. See the config's
+- You need what the config needs: autotools and/or cmake + ninja
+  (autotools configs use the latter to check the installed CMake
+  package), a compiler, and for `i386` the i686 cross compiler. See the config's
   `apt` list and the setup steps in `workflow.cue`. Some tests
   (pprof-based ones) are only built if `pprof` is in PATH
   (`go install github.com/google/pprof@latest`).

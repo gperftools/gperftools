@@ -83,7 +83,9 @@ def run_config(c)
   case c['sys']
   when 'autotools'
     sh! './autogen.sh', chdir: SRCDIR unless File.exist?(File.join(SRCDIR, 'configure'))
-    sh! File.join(SRCDIR, 'configure'), *c['configure'], env: env, chdir: builddir
+    # Installed into for check_consumers below.
+    sh! File.join(SRCDIR, 'configure'), *c['configure'],
+        "--prefix=#{File.join(builddir, 'install')}", env: env, chdir: builddir
     sh! 'make', "-j#{numcpus}", env: env, chdir: builddir
     sh_retry! ['make', "-j#{morecpus}", 'check'], ['make', "-j#{morecpus}", 'recheck'],
               env: env, chdir: builddir
@@ -112,31 +114,39 @@ def run_config(c)
     end
   end
 
-  check_consumers(c, env, builddir) if c['sys'] == 'cmake'
+  check_consumers(c, env, builddir) if %w[autotools cmake].include?(c['sys'])
 
   # Ensure that notable optional features are actually built and work.
   c['expect'].each { |t| sh! "./#{t}", env: env, chdir: builddir }
   puts "=== #{c['tags'].join(' ')}: OK"
 end
 
-# Installs the cmake build, then builds and runs ci/consumer (a tiny
-# downstream project) against it via find_package and add_subdirectory.
+# Installs the autotools or cmake build, then builds and runs
+# ci/consumer (a tiny downstream project) against it via find_package.
+# For cmake also does it via add_subdirectory.
 def check_consumers(c, env, builddir)
   wrap = c['msvc'] ? ['ruby', File.join(SRCDIR, '.github/workflows/scripts/msvc-env.rb')] : []
   prefix = File.join(builddir, 'install')
   FileUtils.rm_rf prefix
-  sh!('cmake', '--install', '.', env: env, chdir: builddir)
+  if c['sys'] == 'autotools'
+    sh!('make', 'install', env: env, chdir: builddir)
+    # When cross-compiling, consumer needs the same compiler.
+    host = c['configure'].grep(/\A--host=/).first&.delete_prefix('--host=')
+    env = {'CC' => "#{host}-gcc", 'CXX' => "#{host}-g++"}.merge(env) if host
+  else
+    sh!('cmake', '--install', '.', env: env, chdir: builddir)
+  end
 
   build_type = c['configure'].grep(/\A-DCMAKE_BUILD_TYPE=/)
   # For static builds (-DBUILD_SHARED_LIBS=OFF), omit it in
   # add_subdirectory so we also exercise the default-static path and
   # verify gperftools doesn't leak BUILD_SHARED_LIBS into the cache.
   subdir_args = c['configure'].reject { |a| a == '-DBUILD_SHARED_LIBS=OFF' }
-  ways = {
-    'find_package' => ["-DCMAKE_PREFIX_PATH=#{prefix}", *build_type],
+  ways = {'find_package' => ["-DCMAKE_PREFIX_PATH=#{prefix}", *build_type]}
+  if c['sys'] == 'cmake'
     # gperftools is built again, as part of consumer, with same options
-    'add_subdirectory' => ["-DGPERFTOOLS_SOURCE_DIR=#{SRCDIR}", *subdir_args],
-  }
+    ways['add_subdirectory'] = ["-DGPERFTOOLS_SOURCE_DIR=#{SRCDIR}", *subdir_args]
+  end
 
   # bin is for Windows DLLs
   run_env = env.merge('PATH' => [File.join(prefix, 'bin'), ENV['PATH']].join(File::PATH_SEPARATOR))

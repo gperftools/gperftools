@@ -38,7 +38,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby libunwind-dev
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config libunwind-dev
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -72,7 +72,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby libunwind-dev
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config libunwind-dev
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -106,7 +106,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby libunwind-dev
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config libunwind-dev
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -140,7 +140,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby clang libunwind-dev
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config clang libunwind-dev
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -177,7 +177,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby clang libunwind-dev
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config clang libunwind-dev
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -214,7 +214,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby libunwind-dev
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config libunwind-dev
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -248,7 +248,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby libunwind-dev
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config libunwind-dev
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -282,7 +282,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby libunwind-dev
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config libunwind-dev
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:
@@ -316,7 +316,7 @@ jobs:
       - name: Install dependencies
         run: |-
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ruby g++-i686-linux-gnu libc6-i386 lib32stdc++6
+          sudo apt-get install -y --no-install-recommends ruby cmake ninja-build pkg-config g++-i686-linux-gnu libc6-i386 lib32stdc++6
       - name: Configure ccache action
         uses: hendrikmuhs/ccache-action@v1.2
         with:

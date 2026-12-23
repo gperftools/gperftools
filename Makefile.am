@@ -970,6 +970,14 @@ libtcmalloc_minimal_debug.pc: libtcmalloc_minimal.pc
 libprofiler.pc: libtcmalloc.pc
 	cat libtcmalloc.pc | sed s/-ltcmalloc/-lprofiler/ > "$@"
 
+# This makes cmake's find_package(gperftools) work, via .pc files above.
+# Not on MinGW, since our cmake build is the way to go there.
+if !MINGW
+cmakepackagedir = $(libdir)/cmake/gperftools
+dist_cmakepackage_DATA = cmake/autotools/gperftoolsConfig.cmake
+nodist_cmakepackage_DATA = gperftoolsConfigVersion.cmake
+endif !MINGW
+
 $(top_distdir)/ChangeLog:
 	if test ! -f $(top_srcdir)/ChangeLog ; \
 	  then git --git-dir=$(top_srcdir)/.git --work-tree=$(top_srcdir) \

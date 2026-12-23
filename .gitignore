@@ -59,6 +59,7 @@
 /gperftools-*.tar.gz
 /gperftools-*.tar.xz
 /gperftools-*.zip
+/gperftoolsConfigVersion.cmake
 /heap-checker-death_unittest.sh
 /heap-checker_debug_unittest
 /heap-checker_debug_unittest.sh
