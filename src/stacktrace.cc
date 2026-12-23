@@ -194,6 +194,15 @@
 #define PREFER_FP_UNWINDER 0
 #endif
 
+#if defined(__s390__)
+// When s390 support was added, libunwind didn't support it and only
+// backtrace() worked. Now libgcc's unwinder does too, so we prefer
+// both over libunwind there.
+#define LIBUNWIND_GOES_LAST 1
+#else
+#define LIBUNWIND_GOES_LAST 0
+#endif
+
 #if defined(PREFER_LIBGCC_UNWINDER) && !defined(HAVE_GST_libgcc)
 #error user asked for libgcc unwinder to be default but it is not available
 #endif
@@ -232,7 +241,7 @@ static GetStackImplementation* all_impls[] = {
 #if defined(HAVE_GST_libgcc) && defined(PREFER_LIBGCC_UNWINDER)
     &impl__libgcc,
 #endif
-#ifdef HAVE_GST_libunwind
+#if defined(HAVE_GST_libunwind) && !LIBUNWIND_GOES_LAST
     &impl__libunwind,
 #endif
 #if defined(HAVE_GST_libgcc) && !defined(PREFER_LIBGCC_UNWINDER)
@@ -240,6 +249,9 @@ static GetStackImplementation* all_impls[] = {
 #endif
 #ifdef HAVE_GST_generic
     &impl__generic,
+#endif
+#if defined(HAVE_GST_libunwind) && LIBUNWIND_GOES_LAST
+    &impl__libunwind,
 #endif
 #if defined(HAVE_GST_generic_fp) && !PREFER_FP_UNWINDER
     &impl__generic_fp, &impl__generic_fp_unsafe,
