@@ -55,7 +55,7 @@ To build libtcmalloc with large pages you need to use the
 
 The ARG argument can be 4, 8, 16, 32, 64, 128 or 256 which sets the
 internal page size to 4K, 8K, 16K, 32K, 64K, 128K and 256K respectively.
-The default is 8K.
+The default is 8K, except on arm64 OSX (16K) and ppc64 (64K).
 
 
 *** SMALL TCMALLOC CACHES: TRADING SPACE FOR TIME

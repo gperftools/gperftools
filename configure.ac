@@ -95,10 +95,8 @@ AM_CONDITIONAL(ENABLE_AW_BACKTRACE, [test "x$enable_aw_backtrace" = xyes])
 
 # Disable libunwind linking on ppc64 by default.
 AC_COMPILE_IFELSE([AC_LANG_PROGRAM(, [return __PPC64__])],
-                  [default_enable_libunwind=no
-                   default_tcmalloc_pagesize=64],
-                  [default_enable_libunwind=yes
-                   default_tcmalloc_pagesize=8])
+                  [default_enable_libunwind=no],
+                  [default_enable_libunwind=yes])
 
 AC_ARG_ENABLE([cpu-profiler],
               [AS_HELP_STRING([--disable-cpu-profiler],
@@ -148,9 +146,9 @@ AC_ARG_ENABLE([libunwind],
               [enable_libunwind="$default_enable_libunwind"])
 AC_ARG_WITH([tcmalloc-pagesize],
             [AS_HELP_STRING([--with-tcmalloc-pagesize],
-                            [Set the tcmalloc internal page size to 4K, 8K, 16K, 32K, 64K, 128K or 256K])],
+                            [Set the tcmalloc internal page size to 4K, 8K, 16K, 32K, 64K, 128K or 256K (default: auto, picked by src/common.h)])],
             [],
-            [with_tcmalloc_pagesize=$default_tcmalloc_pagesize])
+            [with_tcmalloc_pagesize=auto])
 AC_ARG_WITH([tcmalloc-alignment],
             [AS_HELP_STRING([--with-tcmalloc-alignment],
                             [Set the tcmalloc allocation alignment to 8 or 16 bytes])],
@@ -158,11 +156,12 @@ AC_ARG_WITH([tcmalloc-alignment],
             [with_tcmalloc_alignment=$default_tcmalloc_alignment])
 
 case "$with_tcmalloc_pagesize" in
+  auto)
+       ;;
   4)
        AC_DEFINE(TCMALLOC_PAGE_SIZE_SHIFT, 12);;
   8)
-       #Default tcmalloc page size.
-       ;;
+       AC_DEFINE(TCMALLOC_PAGE_SIZE_SHIFT, 13);;
   16)
        AC_DEFINE(TCMALLOC_PAGE_SIZE_SHIFT, 14);;
   32)

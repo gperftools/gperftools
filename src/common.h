@@ -76,6 +76,9 @@ static constexpr size_t kPageShift = TCMALLOC_PAGE_SIZE_SHIFT;
 #elif defined(__aarch64__) && defined(__APPLE__)
 // ARMs on OSX use 16k pages.
 static constexpr size_t kPageShift = 14;
+#elif defined(__PPC64__)
+// ppc64 systems typically use 64k pages.
+static constexpr size_t kPageShift = 16;
 #else
 static constexpr size_t kPageShift = 13;
 #endif
