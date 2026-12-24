@@ -565,6 +565,11 @@ ALWAYS_INLINE bool IsOwnedByUs(const void* ptr) {
   if (PREDICT_FALSE((p >> (kAddressBits - kPageShift)) > 0)) {
     return false;
   }
+  if (PREDICT_FALSE(!Static::IsInited())) {
+    // We haven't allocated anything yet. And size class cache gives
+    // bogus results until it is initialized.
+    return tcmalloc::IsEmergencyPtr(ptr);
+  }
   uint32_t cl;
   if (PREDICT_TRUE(Static::pageheap()->TryGetSizeClass(p, &cl))) {
     return true;
