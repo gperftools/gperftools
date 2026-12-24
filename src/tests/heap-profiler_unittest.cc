@@ -569,6 +569,16 @@ TEST_F(HeapProfilerCleanupTest, KeepsOldProfilesWhenDisabled) {
             (Files{"other.0001.heap", "prof.0001.heap", "prof.0001.txt", "prof.0042.heap", "prof_123.0001.heap"}));
 }
 
+TEST_F(HeapProfilerTest, RemovesOldProfilesWithGlobCharsInPrefix) {
+  for (const char* name : {"p[1].0001.heap", "p[1].0042.heap", "p1.0042.heap"}) {
+    FILE* f = fopen(name, "w");
+    ASSERT_NE(f, nullptr);
+    fclose(f);
+  }
+  Run({"A+1x1000"}, {{"HEAPPROFILE", "p[1]"}});
+  EXPECT_EQ(dir_.List(), (Files{"p1.0042.heap", "p[1].0001.heap"}));
+}
+
 TEST_F(HeapProfilerTest, ChildProcess) {
   // The parent dumps before starting the child, so we also check that
   // the child's cleanup of old profiles leaves the parent's alone.
