@@ -35,6 +35,15 @@
 #include <stdio.h>
 
 #include <string>
+#include <vector>
+
+#ifdef __linux__
+#include <fcntl.h>
+#include <stdlib.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #include "base/generic_writer.h"
 #include "gtest/gtest.h"
@@ -65,6 +74,51 @@ TEST(ProcMapsIteratorTest, ForEachMapping) {
   ASSERT_TRUE(seen_variable);
   ASSERT_TRUE(seen_executable);
 }
+
+#ifdef __linux__
+TEST(ProcMapsIteratorTest, LongFilename) {
+  const char* tmpdir = getenv("TMPDIR");
+  std::string dir = std::string(tmpdir ? tmpdir : "/tmp") + "/proc_maps_iterator_test.XXXXXX";
+  ASSERT_NE(mkdtemp(dir.data()), nullptr);
+
+  std::vector<std::string> dirs{dir};
+  for (int i = 0; i < 8; i++) {
+    dirs.push_back(dirs.back() + "/" + std::string(200, 'a' + i));
+    ASSERT_EQ(mkdir(dirs.back().c_str(), 0700), 0);
+  }
+  std::string path = dirs.back() + "/file";
+  ASSERT_GT(path.size(), 1024);
+
+  int fd = open(path.c_str(), O_RDWR | O_CREAT, 0600);
+  ASSERT_GE(fd, 0);
+  ASSERT_EQ(ftruncate(fd, 4096), 0);
+  void* addr = mmap(nullptr, 4096, PROT_READ, MAP_PRIVATE, fd, 0);
+  ASSERT_NE(addr, MAP_FAILED);
+  close(fd);
+
+  bool seen_long = false;
+  bool seen_variable = false;
+  bool ok = tcmalloc::ForEachProcMapping([&](const tcmalloc::ProcMapping& mapping) {
+    if (mapping.start == reinterpret_cast<uintptr_t>(addr)) {
+      seen_long = (path == mapping.filename);
+    }
+    const uintptr_t variable_addr = reinterpret_cast<uintptr_t>(&variable);
+    if (mapping.start <= variable_addr && variable_addr <= mapping.end) {
+      seen_variable = true;
+    }
+  });
+
+  munmap(addr, 4096);
+  unlink(path.c_str());
+  for (auto it = dirs.rbegin(); it != dirs.rend(); ++it) {
+    rmdir(it->c_str());
+  }
+
+  EXPECT_TRUE(ok);
+  EXPECT_TRUE(seen_long);
+  EXPECT_TRUE(seen_variable);
+}
+#endif
 
 #ifdef PRINT_DL_PHDRS
 
