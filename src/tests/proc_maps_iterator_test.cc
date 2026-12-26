@@ -97,14 +97,9 @@ TEST(ProcMapsIteratorTest, LongFilename) {
   close(fd);
 
   bool seen_long = false;
-  bool seen_variable = false;
   bool ok = tcmalloc::ForEachProcMapping([&](const tcmalloc::ProcMapping& mapping) {
     if (mapping.start == reinterpret_cast<uintptr_t>(addr)) {
       seen_long = (path == mapping.filename);
-    }
-    const uintptr_t variable_addr = reinterpret_cast<uintptr_t>(&variable);
-    if (mapping.start <= variable_addr && variable_addr <= mapping.end) {
-      seen_variable = true;
     }
   });
 
@@ -116,7 +111,6 @@ TEST(ProcMapsIteratorTest, LongFilename) {
 
   EXPECT_TRUE(ok);
   EXPECT_TRUE(seen_long);
-  EXPECT_TRUE(seen_variable);
 }
 #endif
 

@@ -126,7 +126,7 @@ bool DoForEachLine(const char* path, const Body& body) {
     return nread;
   };
 
-  bool ok = ForEachLine(reader, body);
+  bool ok = ForEachLine<1024, 1 << 20>(reader, body);
 
   (void)close(fd);
   return ok;

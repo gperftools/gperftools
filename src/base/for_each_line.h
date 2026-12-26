@@ -33,22 +33,42 @@
 #include "config.h"
 
 #include <limits.h>
+#include <string.h>
+
+#include <algorithm>
 
 #include "base/basictypes.h"
 #include "base/function_ref.h"
 #include "base/logging.h"
+#include "base/memmap.h"
 
 namespace tcmalloc {
 
 // Using buffer of the given size, reads some contents, find lines
-// boundaries and calls given body function for each line. We assume
-// that BufSize is large enough to hold largest line. If we see line
-// that is longer than the buffer, we fail and return false.
-template <size_t BufSize = PATH_MAX + 1024>
+// boundaries and calls given body function for each line. If a line is
+// longer than the buffer, the buffer is doubled (using mmap) up to
+// MaxBufSize. We fail and return false for a line that doesn't fit
+// in MaxBufSize. By default MaxBufSize is BufSize, so the buffer
+// never grows.
+template <size_t BufSize = PATH_MAX + 1024, size_t MaxBufSize = BufSize>
 ATTRIBUTE_VISIBILITY_HIDDEN bool ForEachLine(FunctionRef<int(void*, int)> reader,
                                              FunctionRef<bool(char*, char*)> body) {
-  char buf[BufSize];
-  char* const buf_end = buf + sizeof(buf) - 1;
+  struct GrownBuffer {
+    void* addr = nullptr;
+    size_t size = 0;
+    ~GrownBuffer() { Release(); }
+    void Release() {
+      if (addr != nullptr) {
+        munmap(addr, size);
+        addr = nullptr;
+      }
+    }
+  } grown;
+
+  char stack_buf[BufSize];
+  char* buf = stack_buf;
+  size_t buf_size = sizeof(stack_buf);
+  char* buf_end = buf + buf_size - 1;
 
   char* sbuf = buf;  // note, initial value could be nullptr, but
                      // memmove actually insists to get non-null
@@ -88,8 +108,22 @@ ATTRIBUTE_VISIBILITY_HIDDEN bool ForEachLine(FunctionRef<int(void*, int)> reader
     }
 
     if (ebuf == buf_end && sbuf == buf) {
-      // Line somehow ended up too long for our buffer. Bail out.
-      return false;
+      if (buf_size >= MaxBufSize) {
+        return false;
+      }
+      const size_t new_size = std::min(buf_size * 2, MaxBufSize);
+      const MMapResult result = MapAnonymous(new_size);
+      if (!result.success) {
+        return false;
+      }
+      memcpy(result.addr, buf, count);
+      grown.Release();
+      grown.addr = result.addr;
+      grown.size = new_size;
+      buf = sbuf = static_cast<char*>(result.addr);
+      ebuf = buf + count;
+      buf_size = new_size;
+      buf_end = buf + buf_size - 1;
     }
 
     // Move the current text to the start of the buffer
