@@ -35,6 +35,7 @@
 #include <stddef.h>
 
 #include "base/basictypes.h"
+#include "base/spinlock.h"
 
 namespace tcmalloc {
 
@@ -53,6 +54,9 @@ ATTRIBUTE_VISIBILITY_HIDDEN void* EmergencyMalloc(size_t size);
 ATTRIBUTE_VISIBILITY_HIDDEN void EmergencyFree(void* p);
 ATTRIBUTE_VISIBILITY_HIDDEN void* EmergencyRealloc(void* old_ptr, size_t new_size);
 ATTRIBUTE_VISIBILITY_HIDDEN size_t EmergencyAllocatedSize(const void* p);
+
+// For pthread_atfork handler
+ATTRIBUTE_VISIBILITY_HIDDEN SpinLock* GetEmergencyMallocLock();
 
 static inline bool IsEmergencyPtr(const void* _ptr) {
   uintptr_t ptr = reinterpret_cast<uintptr_t>(_ptr);

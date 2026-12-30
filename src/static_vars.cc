@@ -43,6 +43,7 @@
 
 #include "common.h"
 #include "base/getenv.h"
+#include "maybe_emergency_malloc.h"  // IWYU pragma: keep
 
 #include "thread_cache.h"
 #include "thread_cache_ptr.h"
@@ -114,9 +115,9 @@ void Static::InitStaticVars() {
 //   the central free list lock before going to page heap). At most
 //   one central free list lock is held at a time (see
 //   CentralFreeList::ShrinkCache and LockInverter).
-// * SlowTLS lock (ThreadCachePtr::GetSlowTLSLock) and
-//   hooklist_spinlock (malloc_hook.cc) are leaf locks: nothing else is
-//   taken while holding them.
+// * SlowTLS lock (ThreadCachePtr::GetSlowTLSLock), emergency malloc
+//   lock and hooklist_spinlock (malloc_hook.cc) are leaf locks: none
+//   of the locks above is taken while holding them.
 // * no code may call malloc (via public entry points) while holding
 //   any of those locks.
 
@@ -127,9 +128,15 @@ void LockAllForFork() NO_THREAD_SAFETY_ANALYSIS {
   ThreadCachePtr::GetSlowTLSLock()->Lock();
   GetMetaDataAllocLock()->Lock();
   GetSysAllocLock()->Lock();
+#ifdef ENABLE_EMERGENCY_MALLOC
+  GetEmergencyMallocLock()->Lock();
+#endif
 }
 
 void UnlockAllAfterFork() NO_THREAD_SAFETY_ANALYSIS {
+#ifdef ENABLE_EMERGENCY_MALLOC
+  GetEmergencyMallocLock()->Unlock();
+#endif
   GetSysAllocLock()->Unlock();
   GetMetaDataAllocLock()->Unlock();
   ThreadCachePtr::GetSlowTLSLock()->Unlock();

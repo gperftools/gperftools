@@ -53,6 +53,8 @@ static CACHELINE_ALIGNED SpinLock emergency_malloc_lock;
 static char* emergency_arena_end;
 static LowLevelAlloc::Arena* emergency_arena;
 
+ATTRIBUTE_VISIBILITY_HIDDEN SpinLock* GetEmergencyMallocLock() { return &emergency_malloc_lock; }
+
 class EmergencyArenaPagesAllocator : public LowLevelAlloc::PagesAllocator {
   ~EmergencyArenaPagesAllocator() {}
   std::pair<void*, size_t> MapPages(size_t size) override {
