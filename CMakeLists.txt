@@ -270,6 +270,7 @@ check_c_source_compiles("
   GPERFTOOLS_USE_OMIT_LEAF_FP)
 
 check_cxx_compiler_flag(-fsized-deallocation GPERFTOOLS_HAVE_SIZED_DEALLOCATION)
+check_cxx_compiler_flag(-Wthread-safety GPERFTOOLS_HAVE_W_THREAD_SAFETY)
 
 cmake_pop_check_state()
 
@@ -316,6 +317,11 @@ endif()
 # These are good warnings to turn on by default.
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wwrite-strings -Woverloaded-virtual -Wno-sign-compare")
+endif()
+
+# Clang's thread safety analysis (see src/base/thread_annotations.h).
+if(GPERFTOOLS_HAVE_W_THREAD_SAFETY)
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wthread-safety")
 endif()
 
 if(GPERFTOOLS_ENABLE_FRAME_POINTERS)
