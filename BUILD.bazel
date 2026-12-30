@@ -28,18 +28,6 @@ CXXFLAGS_FOR_GCC = CFLAGS_FOR_GCC + [
     "-fsized-deallocation",
 ]
 
-CXXFLAGS = select({
-    ":is_msvc": ["/std:c++17 /D_WIN32_WINNT=0x0602"],
-    "//conditions:default": CXXFLAGS_FOR_GCC,
-    ":is_clang": CXXFLAGS_FOR_GCC + ["-Wthread-safety"],
-})
-
-CFLAGS = select({
-    ":is_msvc": ["/D_WIN32_WINNT=0x0602"],
-    "//conditions:default": CFLAGS_FOR_GCC,
-    ":is_clang": CFLAGS_FOR_GCC + ["-Wthread-safety"],
-})
-
 # aw-backtrace (the BCR module in MODULE.bazel) is used for
 # stack trace capturing on Linux/x86-64 and Linux/aarch64. It needs
 # glibc 2.35 or later (for _dl_find_object). Pass
@@ -70,6 +58,65 @@ selects.config_setting_group(
         "@platforms//os:linux",
     ],
 )
+
+# -momit-leaf-frame-pointer is only accepted on these.
+selects.config_setting_group(
+    name = "leaf_frame_pointer_cpu",
+    match_any = [
+        "@platforms//cpu:x86_32",
+        "@platforms//cpu:x86_64",
+        "@platforms//cpu:aarch64",
+        "@platforms//cpu:riscv32",
+        "@platforms//cpu:riscv64",
+    ],
+)
+
+# Lists OSes, since there is no "not windows" (MSVC has no such flags).
+selects.config_setting_group(
+    name = "leaf_frame_pointer_os",
+    match_any = [
+        "@platforms//os:linux",
+        "@platforms//os:macos",
+        "@platforms//os:freebsd",
+        "@platforms//os:netbsd",
+        "@platforms//os:openbsd",
+    ],
+)
+
+selects.config_setting_group(
+    name = "use_leaf_frame_pointer_flags",
+    match_all = [
+        ":leaf_frame_pointer_cpu",
+        ":leaf_frame_pointer_os",
+    ],
+)
+
+# aw-backtrace doesn't need frame pointers, so we omit them when using
+# it. Elsewhere we keep them, except in leaf functions. Note, bazel's
+# default toolchain passes -fno-omit-frame-pointer, and the last flag
+# wins.
+FRAME_POINTER_FLAGS = select({
+    ":use_leaf_frame_pointer_flags": [
+        "-fno-omit-frame-pointer",
+        "-momit-leaf-frame-pointer",
+    ],
+    "//conditions:default": [],
+}) + select({
+    ":use_aw_backtrace": ["-fomit-frame-pointer"],
+    "//conditions:default": [],
+})
+
+CXXFLAGS = select({
+    ":is_msvc": ["/std:c++17 /D_WIN32_WINNT=0x0602"],
+    "//conditions:default": CXXFLAGS_FOR_GCC,
+    ":is_clang": CXXFLAGS_FOR_GCC + ["-Wthread-safety"],
+}) + FRAME_POINTER_FLAGS
+
+CFLAGS = select({
+    ":is_msvc": ["/D_WIN32_WINNT=0x0602"],
+    "//conditions:default": CFLAGS_FOR_GCC,
+    ":is_clang": CFLAGS_FOR_GCC + ["-Wthread-safety"],
+}) + FRAME_POINTER_FLAGS
 
 # Logical tcmalloc page size in KiB. Pass e.g.
 # --@gperftools//:tcmalloc_pagesize=32 to change it. "default" keeps
