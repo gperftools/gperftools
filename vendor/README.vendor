@@ -39,3 +39,15 @@ all the state allocated by libbacktrace. This enables us to not worry
 about any synchronization concerns or libbacktrace's lack of ability
 to "see" freshly dlopened modules if we did recommended path of doing
 thread-ful singleton backtrace state.
+
+== mesa-rb-tree
+
+Small intrusive red-black tree from Mesa
+(https://gitlab.freedesktop.org/mesa/mesa, src/util/rb_tree.{c,h}). It
+is vendored verbatim at commit
+767e68972ef6816e2e5c398cc24d1d0ba8d52e82. This is the last version
+before Mesa added support for augmented trees, which we don't need.
+
+We don't compile rb_tree.c directly. See src/mesa-rb-tree.{h,cc}, which
+prefix all its global symbols with tcmalloc_. When updating, check
+that there are no new global symbols.
