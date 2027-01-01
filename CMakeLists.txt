@@ -119,6 +119,10 @@ cmake_dependent_option(GPERFTOOLS_WINDOWS_OVERRIDE
   "MSVC: statically override CRT malloc instead of runtime patching (needs static CRT)"
   OFF "MSVC" OFF)
 
+cmake_dependent_option(GPERFTOOLS_WINDOWS_OVERRIDE_CXX
+  "Windows: statically override only C++ operator new/delete instead of runtime patching (needs static C++ runtime)"
+  OFF "WIN32" OFF)
+
 # Benchmarks are built along with tests by default.
 option(GPERFTOOLS_BUILD_BENCHMARK "Build benchmark" ${GPERFTOOLS_BUILD_TESTS})
 
@@ -563,6 +567,9 @@ set(MINIMAL_MALLOC_SRC
 
 if(MINGW OR MSVC)
   list(APPEND MINIMAL_MALLOC_SRC src/windows/system-alloc.cc)
+  if(GPERFTOOLS_WINDOWS_OVERRIDE AND GPERFTOOLS_WINDOWS_OVERRIDE_CXX)
+    message(FATAL_ERROR "GPERFTOOLS_WINDOWS_OVERRIDE and GPERFTOOLS_WINDOWS_OVERRIDE_CXX are mutually exclusive")
+  endif()
   if(GPERFTOOLS_WINDOWS_OVERRIDE)
     # "Override" mode: tcmalloc is linked statically together with
     # static CRT (/MT) and simply defines malloc & friends (plus
@@ -573,6 +580,14 @@ if(MINGW OR MSVC)
     endif()
     list(APPEND MINIMAL_MALLOC_SRC src/windows/override_functions.cc)
     add_compile_definitions(WIN32_OVERRIDE_ALLOCATORS)
+  elseif(GPERFTOOLS_WINDOWS_OVERRIDE_CXX)
+    # Same as bazel's windows_mode=override_cxx: we only define C++
+    # operator new/delete and leave CRT's malloc alone.
+    if(BUILD_SHARED_LIBS)
+      message(FATAL_ERROR "GPERFTOOLS_WINDOWS_OVERRIDE_CXX requires -DBUILD_SHARED_LIBS=OFF")
+    endif()
+    list(APPEND MINIMAL_MALLOC_SRC src/tcmalloc.cc)
+    add_compile_definitions(WIN32_OVERRIDE_ALLOCATORS TCMALLOC_OVERRIDE_ONLY_CXX)
   else()
     list(APPEND MINIMAL_MALLOC_SRC src/windows/patch_functions.cc)
   endif()

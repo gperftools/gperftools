@@ -105,7 +105,19 @@ void free_sized(void* p, size_t size) { return tc_free_sized(p, size); }
 void free_aligned_sized(void* p, size_t align, size_t size) { return tc_free_aligned_sized(p, align, size); }
 }  // extern "C"
 
-#endif  // !TCMALOC_OVERRIDE_ONLY_CXX
+#else  // TCMALLOC_OVERRIDE_ONLY_CXX
+
+// Same as in windows/override_functions.cc: linking with
+// /INCLUDE:__tcmalloc (-u__tcmalloc) forces this object (and thus our
+// operator new/delete) into the link.
+extern "C" {
+PERFTOOLS_DLL_DECL void _tcmalloc();
+void _tcmalloc() {}
+PERFTOOLS_DLL_DECL void __tcmalloc();
+void __tcmalloc() {}
+}  // extern "C"
+
+#endif  // TCMALLOC_OVERRIDE_ONLY_CXX
 
 // No need to do anything at tcmalloc-registration time: we do it all
 // via overriding weak symbols (at link time).
