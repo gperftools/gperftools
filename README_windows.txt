@@ -48,9 +48,37 @@ executable still needs to pull tcmalloc in at link time, e.g. with
 
 With bazel (and MSVC), pass --@gperftools//:windows_mode=override
 (together with --features=static_link_msvcrt to get static CRT).
-There is also --@gperftools//:windows_mode=override_cxx, which
-overrides only C++ operator new/delete (but not malloc and friends)
-and works with any compiler and CRT.
+
+--- OVERRIDING ONLY C++ OPERATOR NEW/DELETE
+
+Override mode above has to replace everything in the CRT that deals
+with malloc-ed memory, including some undocumented internals.  So it
+may break when a new CRT version adds something we don't know about.
+C++ operator new/delete, on the other hand, are explicitly allowed to
+be replaced by the C++ standard.  So there is also a mode that
+overrides just them.  malloc and friends keep using CRT's allocator.
+Enable it with:
+
+    cmake -S . -B build \
+          -DGPERFTOOLS_WINDOWS_OVERRIDE_CXX=ON -DBUILD_SHARED_LIBS=OFF \
+          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+
+or with bazel: --@gperftools//:windows_mode=override_cxx
+--features=static_link_msvcrt
+
+Use it only when all your C++ code, including the C++ runtime, is
+linked into one executable.  On Windows, each dll has its own operator
+new/delete, which we cannot replace.  So if memory that was allocated
+with new in one module (exe or dll) is freed in another, then the
+program crashes or corrupts its heap.  This is easy to hit, e.g. by
+returning std::string from a dll.  And C++ runtime dll does just that
+in some cases.  Dlls are only okay if no such memory crosses their
+boundaries.
+
+With MSVC, building this mode without static C++ runtime (/MT or /MTd)
+is a compile-time error.  It also works with MinGW, but there you need to
+take care of linking C++ runtime statically yourself (e.g. by passing
+-static when linking your program).
 
 
 --- ISSUES

@@ -199,10 +199,13 @@ selects.config_setting_group(
 #   --features=static_link_msvcrt). Same as cmake's
 #   GPERFTOOLS_WINDOWS_OVERRIDE. See README_windows.txt.
 #
-# * override_cxx: define only C++ operator new/delete at link
-#   time. Works with any CRT, and gives significant speedup to C++
-#   allocations, but C allocation functions (malloc, free etc) keep
-#   using CRT's allocator.
+# * override_cxx: define only C++ operator new/delete at link time.
+#   Gives significant speedup to C++ allocations, but C allocation
+#   functions (malloc, free etc) keep using CRT's allocator. Only relies
+#   on what C++ standard promises, but needs all C++ code to be linked
+#   into one executable. This includes C++ runtime, so it requires
+#   --features=static_link_msvcrt (or -static for MinGW). Same as cmake's
+#   GPERFTOOLS_WINDOWS_OVERRIDE_CXX. See README_windows.txt.
 WINDOWS_MODES = ["patch", "override", "override_cxx"]
 
 string_flag(
