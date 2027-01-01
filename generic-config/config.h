@@ -63,9 +63,6 @@
 #if __has_include(<fcntl.h>)
 #define HAVE_FCNTL_H 1
 #endif
-#if __has_include(<glob.h>)
-#define HAVE_GLOB_H 1
-#endif
 #if __has_include(<malloc.h>)
 #define HAVE_MALLOC_H 1
 #endif
