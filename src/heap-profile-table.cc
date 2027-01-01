@@ -39,8 +39,8 @@
 #include <unistd.h>  // for write()
 #endif
 #include <fcntl.h>  // for open()
-#ifdef HAVE_GLOB_H
-#include <glob.h>
+#ifndef _WIN32
+#include <dirent.h>
 #endif
 #include <inttypes.h>  // for PRIxPTR
 #ifdef HAVE_POLL_H
@@ -281,23 +281,28 @@ void HeapProfileTable::CleanupOldProfiles(const char* prefix) {
   // its module initializer (see heap-profiler.cc), possibly before
   // this file's dynamic initializers have run (e.g. with LTO).
   if (!EnvToBool("HEAP_PROFILE_CLEANUP", true)) return;
-  std::string pattern = std::string(prefix) + ".*" + kFileExt;
-// Bionic has <glob.h>, but glob() itself only since API level 28.
-#if defined(HAVE_GLOB_H) && (!defined(__ANDROID__) || __ANDROID_API__ >= 28)
-  glob_t g;
-  const int r = glob(pattern.c_str(), GLOB_ERR, nullptr, &g);
-  if (r == 0 || r == GLOB_NOMATCH) {
-    const int prefix_length = strlen(prefix);
-    for (int i = 0; i < g.gl_pathc; i++) {
-      const char* fname = g.gl_pathv[i];
-      if ((strlen(fname) >= prefix_length) && (memcmp(fname, prefix, prefix_length) == 0)) {
-        RAW_VLOG(1, "Removing old heap profile %s", fname);
-        unlink(fname);
-      }
-    }
+#ifndef _WIN32
+  const std::string path(prefix);
+  const size_t slash = path.rfind('/');
+  const std::string dir_name = (slash == std::string::npos) ? "." : (slash == 0 ? "/" : path.substr(0, slash));
+  const std::string dir_prefix = (slash == std::string::npos) ? "" : path.substr(0, slash + 1);
+  const std::string head = path.substr(slash == std::string::npos ? 0 : slash + 1) + ".";
+  const size_t ext_length = strlen(kFileExt);
+  DIR* dir = opendir(dir_name.c_str());
+  if (dir == nullptr) {
+    return;
   }
-  globfree(&g);
-#else /* HAVE_GLOB_H */
-  RAW_LOG(WARNING, "Unable to remove old heap profiles (can't run glob())");
+  while (const struct dirent* entry = readdir(dir)) {
+    const std::string name(entry->d_name);
+    if (name.size() < head.size() + ext_length) continue;
+    if (name.compare(0, head.size(), head) != 0) continue;
+    if (name.compare(name.size() - ext_length, ext_length, kFileExt) != 0) continue;
+    const std::string fname = dir_prefix + name;
+    RAW_VLOG(1, "Removing old heap profile %s", fname.c_str());
+    unlink(fname.c_str());
+  }
+  closedir(dir);
+#else
+  RAW_LOG(WARNING, "Unable to remove old heap profiles (not supported on this platform)");
 #endif
 }
