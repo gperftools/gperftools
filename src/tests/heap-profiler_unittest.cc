@@ -52,6 +52,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -567,6 +568,32 @@ TEST_F(HeapProfilerCleanupTest, KeepsOldProfilesWhenDisabled) {
   RunProfiled({"A+1x1000"}, {{"HEAP_PROFILE_CLEANUP", "false"}});
   EXPECT_EQ(dir_.List(),
             (Files{"other.0001.heap", "prof.0001.heap", "prof.0001.txt", "prof.0042.heap", "prof_123.0001.heap"}));
+}
+
+TEST_F(HeapProfilerTest, RemovesOldProfilesWithGlobCharsInPrefix) {
+  for (const char* name : {"p[1].0001.heap", "p[1].0042.heap", "p1.0042.heap"}) {
+    FILE* f = fopen(name, "w");
+    ASSERT_NE(f, nullptr);
+    fclose(f);
+  }
+  Run({"A+1x1000"}, {{"HEAPPROFILE", "p[1]"}});
+  EXPECT_EQ(dir_.List(), (Files{"p1.0042.heap", "p[1].0001.heap"}));
+}
+
+TEST_F(HeapProfilerTest, RemovesOldProfilesInPrefixDirectory) {
+  ASSERT_EQ(mkdir("sub", 0700), 0) << strerror(errno);
+  for (const char* name : {"sub/prof.0001.heap", "sub/prof.0042.heap", "sub/prof.0042.txt", "sub/other.0001.heap",
+                           "prof.0007.heap"}) {
+    FILE* f = fopen(name, "w");
+    ASSERT_NE(f, nullptr) << name << ": " << strerror(errno);
+    fclose(f);
+  }
+  Run({"A+1x1000"}, {{"HEAPPROFILE", "sub/prof"}});
+  EXPECT_NE(access("sub/prof.0001.heap", F_OK), -1);
+  EXPECT_EQ(access("sub/prof.0042.heap", F_OK), -1);
+  EXPECT_NE(access("sub/prof.0042.txt", F_OK), -1);
+  EXPECT_NE(access("sub/other.0001.heap", F_OK), -1);
+  EXPECT_NE(access("prof.0007.heap", F_OK), -1);
 }
 
 TEST_F(HeapProfilerTest, ChildProcess) {
