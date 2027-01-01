@@ -44,6 +44,28 @@
 
 #include <gperftools/tcmalloc.h>
 
+// C++ runtime dll (msvcp140.dll) has its own operator new/delete, which we
+// cannot replace. And some memory crosses the boundary. E.g. std::string
+// returned by std::collate::transform may be allocated inside the dll, but
+// it is freed by operator delete of the program. I.e. by ours, which then
+// crashes. So everything, including C++ runtime, has to be linked
+// statically.
+//
+// With bazel, pass --features=static_link_msvcrt
+//
+// With cmake, pass -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded (or
+// MultiThreadedDebug), both when building gperftools and your program. If
+// gperftools is embedded via add_subdirectory or FetchContent, set that
+// variable before adding it.
+//
+// When invoking compiler directly, it is /MT (or /MTd).
+//
+// Note, same applies to other compilers (e.g. MinGW needs -static), but
+// there we have no way to detect it.
+#if defined(TCMALLOC_OVERRIDE_ONLY_CXX) && defined(_MSC_VER) && defined(_DLL)
+#error Overriding only C++ operator new/delete needs static C++ runtime (/MT). See comment above for how to enable it.
+#endif
+
 void* operator new(size_t size) { return tc_new(size); }
 void operator delete(void* p) CPP_NOTHROW { tc_delete(p); }
 void* operator new[](size_t size) { return tc_newarray(size); }
