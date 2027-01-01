@@ -78,6 +78,22 @@
 #error This file is intended for patching allocators - use override_functions.cc instead.
 #endif
 
+// PreamblePatcher only knows x86 instructions. And it assumes that
+// whatever isn't x86-64 is 32-bit x86. Other architectures, i.e. arm64,
+// have to use one of the override modes:
+//
+// * cmake: -DGPERFTOOLS_WINDOWS_OVERRIDE=ON (or
+//   -DGPERFTOOLS_WINDOWS_OVERRIDE_CXX=ON) -DBUILD_SHARED_LIBS=OFF
+//   -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+//
+// * bazel: --@gperftools//:windows_mode=override (or override_cxx)
+//   --features=static_link_msvcrt
+//
+// See README_windows.txt for details.
+#if !(defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__x86_64__)) || defined(_M_ARM64EC)
+#error Run-time patching is only supported on x86. Use one of the override modes instead. See comment above.
+#endif
+
 // We use psapi.  Non-MSVC systems will have to link this in themselves.
 #ifdef _MSC_VER
 #pragma comment(lib, "Psapi.lib")

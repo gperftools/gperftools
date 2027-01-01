@@ -30,6 +30,10 @@ linking via the gperftools::tcmalloc CMake target, PERFTOOLS_DLL_DECL=
 and /INCLUDE:__tcmalloc are propagated automatically; when linking by
 hand, compile your code with "/D PERFTOOLS_DLL_DECL=".
 
+All the above relies on patching CRT's malloc and friends at run time.
+It is only supported on x86 (both 32-bit and 64-bit).  On ARM64 use one
+of the override modes below.
+
 --- OVERRIDE MODE
 
 An alternative to all the above is "override" mode: statically link
