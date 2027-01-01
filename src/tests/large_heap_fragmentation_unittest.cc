@@ -62,7 +62,7 @@ TEST(LargeHeapFragmentationTest, Basic) {
     size_t size = 100 * 1024 * 1024;
     while (size < 500 * 1024 * 1024) {
       void* ptr = tc_malloc(size);
-      free(ptr);
+      tc_free(ptr);
       size += 20000;
 
       size_t heap_size = static_cast<size_t>(-1);

@@ -76,8 +76,8 @@ TEST(TestMalloc, Hook) {
   ASSERT_TRUE(MallocHook_AddNewHook(&TestNewHook));
   ASSERT_TRUE(MallocHook_AddDeleteHook(&TestDeleteHook));
 
-  free(forced_malloc(10));
-  free(forced_malloc(20));
+  tc_free(forced_malloc(10));
+  tc_free(forced_malloc(20));
   ASSERT_EQ(g_new_hook_calls, 2);
   ASSERT_EQ(g_delete_hook_calls, 2);
   if (tcmalloc::TestingPortal::Get()->HaveBacktraces()) {
@@ -90,15 +90,15 @@ TEST(TestMalloc, Hook) {
 
   ASSERT_TRUE(MallocHook_RemoveDeleteHook(&TestDeleteHook));
 
-  free(forced_malloc(10));
-  free(forced_malloc(20));
+  tc_free(forced_malloc(10));
+  tc_free(forced_malloc(20));
   ASSERT_EQ(g_new_hook_calls, 2);
 
   MallocHook_SetNewHook(&TestNewHook);
   MallocHook_SetDeleteHook(&TestDeleteHook);
 
-  free(forced_malloc(10));
-  free(forced_malloc(20));
+  tc_free(forced_malloc(10));
+  tc_free(forced_malloc(20));
   ASSERT_EQ(g_new_hook_calls, 4);
 
   ASSERT_NE(MallocHook_SetNewHook(nullptr), nullptr);
@@ -132,5 +132,5 @@ TEST(TestMalloc, Extension) {
   ASSERT_EQ(MallocExtension_GetOwnership(x), MallocExtension_kOwned);
   ASSERT_EQ(MallocExtension_GetOwnership(hist), MallocExtension_kNotOwned);
 
-  free(x);
+  tc_free(x);
 }
