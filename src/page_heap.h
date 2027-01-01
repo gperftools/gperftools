@@ -44,6 +44,7 @@
 #include "packed-cache-inl.h"
 #include "pagemap.h"
 #include "span.h"
+#include "span_set.h"
 
 // We need to dllexport PageHeap just for the unittest.  MSVC complains
 // that we don't dllexport the PageHeap members, but we don't need to

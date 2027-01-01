@@ -38,93 +38,35 @@
 
 #include <config.h>
 
-#include <set>
-
 #include "common.h"
-#include "page_heap_allocator.h"
+#include "mesa-rb-tree.h"
 
 namespace tcmalloc {
-
-struct Span;
-
-// Store a pointer to a span along with a cached copy of its length.
-// These are used as set elements to improve the performance of
-// comparisons during tree traversal: the lengths are inline with the
-// tree nodes and thus avoid expensive cache misses to dereference
-// the actual Span objects in most cases.
-struct SpanPtrWithLength {
-  explicit SpanPtrWithLength(Span* s);
-
-  Span* span;
-  Length length;
-};
-// Comparator for best-fit search, with address order as a tie-breaker.
-struct SpanBestFitLess {
-  bool operator()(SpanPtrWithLength a, SpanPtrWithLength b) const;
-};
-
-using SpanSet = std::set<SpanPtrWithLength, SpanBestFitLess, STLPageHeapAllocator<SpanPtrWithLength, void>>;
-using SpanSetIter = SpanSet::iterator;
 
 // Information kept for a span (a contiguous run of pages).
 struct Span {
   PageID start;   // Starting page number
   Length length;  // Number of pages in span
-  Span* next;     // Used when in link list
-  Span* prev;     // Used when in link list
   union {
-    void* objects;  // Linked list of free objects
-
-    // Span may contain iterator pointing back at SpanSet entry of
-    // this span into set of large spans. It is used to quickly delete
-    // spans from those sets. span_iter_space is space for such
-    // iterator which lifetime is controlled explicitly.
-    alignas(SpanSetIter) char span_iter_space[sizeof(SpanSetIter)];
+    struct {
+      Span* next;     // Used when in link list
+      Span* prev;     // Used when in link list
+      void* objects;  // Linked list of free objects
+    };
+    // Used when in SpanSet. Free large spans are neither in link list
+    // nor have objects, so we reuse that space.
+    rb_node tree_node;
   };
   unsigned int refcount : 16;  // Number of non-free objects
   unsigned int sizeclass : 8;  // Size-class for small objects (or 0)
   unsigned int location : 2;   // Is the span on a freelist, and if so, which?
   unsigned int sample : 1;     // Sampled object?
-  bool has_span_iter : 1;      // Iff span_iter_space has valid
-                               // iterator. Only for debug builds.
 
-  constexpr Span()
-      : start{}, length{}, next{}, prev{}, objects{}, refcount{}, sizeclass{}, location{}, sample{}, has_span_iter{} {}
-
-  // Sets iterator stored in span_iter_space.
-  // Requires has_span_iter == 0.
-  void SetSpanSetIterator(const SpanSetIter& iter);
-  // Copies out and destroys iterator stored in span_iter_space.
-  SpanSetIter ExtractSpanSetIterator();
+  constexpr Span() : start{}, length{}, next{}, prev{}, objects{}, refcount{}, sizeclass{}, location{}, sample{} {}
 
   // What freelist the span is on: IN_USE if on none, or normal or returned
   enum { IN_USE, ON_NORMAL_FREELIST, ON_RETURNED_FREELIST };
 };
-
-inline SpanPtrWithLength::SpanPtrWithLength(Span* s) : span(s), length(s->length) {}
-
-inline bool SpanBestFitLess::operator()(SpanPtrWithLength a, SpanPtrWithLength b) const {
-  if (a.length < b.length) return true;
-  if (a.length > b.length) return false;
-  return a.span->start < b.span->start;
-}
-
-inline void Span::SetSpanSetIterator(const SpanSetIter& iter) {
-  ASSERT(!has_span_iter);
-  has_span_iter = 1;
-
-  new (span_iter_space) SpanSetIter(iter);
-}
-
-inline SpanSetIter Span::ExtractSpanSetIterator() {
-  ASSERT(has_span_iter);
-  has_span_iter = 0;
-
-  SpanSetIter* this_iter = reinterpret_cast<SpanSetIter*>(span_iter_space);
-  SpanSetIter retval = *this_iter;
-  this_iter->~SpanSetIter();
-  return retval;
-}
 
 // Allocator/deallocator for spans
 Span* NewSpan(PageID p, Length len);

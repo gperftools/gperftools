@@ -282,6 +282,7 @@ MINIMAL_MALLOC_SRC = src/common.cc \
                      src/internal_logging.cc \
                      $(SYSTEM_ALLOC_CC) \
                      src/memfs_malloc.cc \
+                     src/mesa-rb-tree.cc \
                      src/safe_strerror.cc \
                      src/central_freelist.cc \
                      src/page_heap.cc \
@@ -338,6 +339,13 @@ pagemap_unittest_SOURCES = src/tests/pagemap_unittest.cc \
                            src/internal_logging.cc
 pagemap_unittest_CPPFLAGS = $(gtest_CPPFLAGS)
 pagemap_unittest_LDADD = libcommon.la libgtest.la
+
+TESTS += span_set_test
+span_set_test_SOURCES = src/tests/span_set_test.cc \
+                        src/internal_logging.cc \
+                        src/mesa-rb-tree.cc
+span_set_test_CPPFLAGS = $(gtest_CPPFLAGS)
+span_set_test_LDADD = libcommon.la libgtest.la
 
 # note, it is not so great that page heap testing requires bringing
 # almost entirety of tcmalloc (short of tcmalloc.cc), but it is what

@@ -142,6 +142,8 @@
 /src/tracing/.dirstamp
 /src/windows/.deps
 /src/windows/.dirstamp
+/span_set_test
+/span_set_test.exe
 /stack_trace_table_test
 /stack_trace_table_test.exe
 /stacktrace_unittest

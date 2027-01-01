@@ -548,6 +548,7 @@ set(MINIMAL_MALLOC_SRC
   src/common.cc
   src/internal_logging.cc
   src/memfs_malloc.cc
+  src/mesa-rb-tree.cc
   src/safe_strerror.cc
   src/central_freelist.cc
   src/page_heap.cc
@@ -710,6 +711,11 @@ if(GPERFTOOLS_BUILD_TESTS)
   target_compile_definitions(pagemap_unittest PRIVATE PERFTOOLS_DLL_DECL= )
   target_link_libraries(pagemap_unittest gperftools_common gperftools_gtest)
   add_test(pagemap_unittest pagemap_unittest)
+
+  add_executable(span_set_test src/tests/span_set_test.cc src/internal_logging.cc src/mesa-rb-tree.cc)
+  target_compile_definitions(span_set_test PRIVATE PERFTOOLS_DLL_DECL= )
+  target_link_libraries(span_set_test gperftools_common gperftools_gtest)
+  add_test(span_set_test span_set_test)
 
   add_executable(safe_strerror_test src/tests/safe_strerror_test.cc src/safe_strerror.cc)
   target_link_libraries(safe_strerror_test gperftools_common gperftools_gtest)

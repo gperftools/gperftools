@@ -235,7 +235,9 @@ cc_library(
         "generic-config/*h",
         "src/gperftools/*h",
         "src/windows/*h",
+        "vendor/mesa-rb-tree/*h",
     ]),
+    textual_hdrs = ["vendor/mesa-rb-tree/rb_tree.c"],
     copts = CXXFLAGS,
 )
 
@@ -436,6 +438,7 @@ cc_library(
         "src/malloc_extension.cc",
         "src/malloc_hook.cc",
         "src/memfs_malloc.cc",
+        "src/mesa-rb-tree.cc",
         "src/page_heap.cc",
         "src/sampler.cc",
         "src/span.cc",

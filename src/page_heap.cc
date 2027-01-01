@@ -260,28 +260,17 @@ Span* PageHeap::NewAligned(Length n, Length align_pages) {
 
 Span* PageHeap::AllocLarge(Length n) {
   ASSERT(lock_.IsHeld());
-  Span* best = nullptr;
-  Span* best_normal = nullptr;
-
-  // Create a Span to use as an upper bound.
-  Span bound;
-  bound.start = 0;
-  bound.length = n;
 
   // First search the NORMAL spans..
-  SpanSetIter place = large_normal_.upper_bound(SpanPtrWithLength(&bound));
-  if (place != large_normal_.end()) {
-    best = place->span;
-    best_normal = best;
-    ASSERT(best->location == Span::ON_NORMAL_FREELIST);
-  }
+  Span* best_normal = large_normal_.BestFit(n);
+  ASSERT(best_normal == nullptr || best_normal->location == Span::ON_NORMAL_FREELIST);
+  Span* best = best_normal;
 
   // Try to find better fit from RETURNED spans.
-  place = large_returned_.upper_bound(SpanPtrWithLength(&bound));
-  if (place != large_returned_.end()) {
-    Span* c = place->span;
-    ASSERT(c->location == Span::ON_RETURNED_FREELIST);
-    if (best_normal == nullptr || c->length < best->length) best = place->span;
+  Span* returned = large_returned_.BestFit(n);
+  if (returned != nullptr) {
+    ASSERT(returned->location == Span::ON_RETURNED_FREELIST);
+    if (best_normal == nullptr || returned->length < best_normal->length) best = returned;
   }
 
   if (best == best_normal) {
@@ -496,9 +485,7 @@ void PageHeap::PrependToFreeList(Span* span) {
   if (span->length > kMaxPages) {
     SpanSet* set = &large_normal_;
     if (span->location == Span::ON_RETURNED_FREELIST) set = &large_returned_;
-    std::pair<SpanSetIter, bool> p = set->insert(SpanPtrWithLength(span));
-    ASSERT(p.second);  // We never have duplicates since span->start is unique.
-    span->SetSpanSetIterator(p.first);
+    set->Insert(span);
     return;
   }
 
@@ -521,10 +508,7 @@ void PageHeap::RemoveFromFreeList(Span* span) {
   if (span->length > kMaxPages) {
     SpanSet* set = &large_normal_;
     if (span->location == Span::ON_RETURNED_FREELIST) set = &large_returned_;
-    SpanSetIter iter = span->ExtractSpanSetIterator();
-    ASSERT(iter->span == span);
-    ASSERT(set->find(SpanPtrWithLength(span)) == iter);
-    set->erase(iter);
+    set->Remove(span);
   } else {
     DLL_Remove(span);
   }
@@ -594,7 +578,7 @@ Length PageHeap::ReleaseAtLeastNPages(Length num_pages) {
         if (large_normal_.empty()) {
           continue;
         }
-        s = (large_normal_.begin())->span;
+        s = large_normal_.First();
       } else {
         SpanList* slist = &free_[release_index_];
         if (DLL_IsEmpty(&slist->normal)) {
@@ -663,12 +647,12 @@ void PageHeap::GetLargeSpanStatsLocked(LargeSpanStats* result) {
   result->spans = 0;
   result->normal_pages = 0;
   result->returned_pages = 0;
-  for (SpanSetIter it = large_normal_.begin(); it != large_normal_.end(); ++it) {
-    result->normal_pages += it->length;
+  for (Span* s = large_normal_.First(); s != nullptr; s = SpanSet::Next(s)) {
+    result->normal_pages += s->length;
     result->spans++;
   }
-  for (SpanSetIter it = large_returned_.begin(); it != large_returned_.end(); ++it) {
-    result->returned_pages += it->length;
+  for (Span* s = large_returned_.First(); s != nullptr; s = SpanSet::Next(s)) {
+    result->returned_pages += s->length;
     result->spans++;
   }
 }
@@ -796,9 +780,8 @@ bool PageHeap::CheckList(Span* list, Length min_pages, Length max_pages, int fre
 }
 
 bool PageHeap::CheckSet(SpanSet* spanset, Length min_pages, int freelist) {
-  for (SpanSetIter it = spanset->begin(); it != spanset->end(); ++it) {
-    Span* s = it->span;
-    CHECK_CONDITION(s->length == it->length);
+  spanset->Validate();
+  for (Span* s = spanset->First(); s != nullptr; s = SpanSet::Next(s)) {
     CHECK_CONDITION(s->location == freelist);  // NORMAL or RETURNED
     CHECK_CONDITION(s->length >= min_pages);
     CHECK_CONDITION(GetDescriptor(s->start) == s);
