@@ -129,10 +129,30 @@ TEST_F(ForEachLineTest, NoLastEOL) {
 
 TEST_F(ForEachLineTest, ShortBuffer) {
   std::vector<std::string_view> got;
-  bool ok = tcmalloc::ForEachLine<20>(StringReader{example_}, [&](char* begin, char* end) -> bool {
+  bool ok = tcmalloc::ForEachLine<20, 20>(StringReader{example_}, [&](char* begin, char* end) -> bool {
     got.emplace_back(begin, static_cast<size_t>(end - begin));
     return true;
   });
   EXPECT_EQ(ok, false);
   EXPECT_EQ(got.size(), 1);
+}
+
+TEST_F(ForEachLineTest, GrowingBuffer) {
+  std::vector<std::string> got;
+  bool ok = tcmalloc::ForEachLine<20, 1 << 20>(StringReader{example_}, [&](char* begin, char* end) -> bool {
+    got.emplace_back(begin, end);
+    return true;
+  });
+  EXPECT_TRUE(ok);
+  EXPECT_EQ(got, lines_);
+}
+
+TEST_F(ForEachLineTest, GrowingBufferLimit) {
+  std::vector<std::string> got;
+  bool ok = tcmalloc::ForEachLine<20, 40>(StringReader{example_}, [&](char* begin, char* end) -> bool {
+    got.emplace_back(begin, end);
+    return true;
+  });
+  EXPECT_FALSE(ok);
+  EXPECT_LT(got.size(), lines_.size());
 }
