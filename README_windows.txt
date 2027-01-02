@@ -50,6 +50,10 @@ It requires a static build of tcmalloc and a static CRT.  Your
 executable still needs to pull tcmalloc in at link time, e.g. with
 /INCLUDE:__tcmalloc as described above.
 
+Debug version of static CRT (/MTd) isn't supported: linking fails with
+"already defined" errors.  So use /MT (i.e. MultiThreaded as above) for
+debug builds too.  Same applies to bazel's -c dbg, which uses /MTd.
+
 With bazel (and MSVC), pass --@gperftools//:windows_mode=override
 (together with --features=static_link_msvcrt to get static CRT).
 
